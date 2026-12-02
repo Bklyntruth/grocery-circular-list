@@ -1,4 +1,6 @@
+import asyncio
 import imaplib
+import json
 import os
 import re
 import time
@@ -9,13 +11,13 @@ from typing import Optional
 from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import locator, grocery_list, pantry_view
+from . import locator, grocery_list, pantry_view, pantry_list
 from .adapters import email_imap
 from . import cache, rescan, push
 from .adapters import registry as adapter_registry
@@ -218,6 +220,191 @@ async def pantry_week() -> Response:
     week = pantry_view.week_summary(await _pantry_rows("Products"), await _pantry_rows("Inventory"),
                                     await _pantry_rows("CircularDeals"), datetime.now().date().isoformat())
     return Response(content=week["text"] + "\n", media_type="text/plain")
+
+
+# ── The grocery list, for P³ ──────────────────────────────────────────
+# Reads and changes the Pantry Portal grocery lists: the GroceryLists rows
+# in the pantry sheet, which every phone pulls when it syncs. Only byerway
+# itself may use these (P³ and byerhub run there): port 8000 is also open
+# to the home network and the tailnet, and nobody else should be reading
+# or editing the family's list through it.
+_list_lock = asyncio.Lock()
+_deals_cache: dict = {}
+
+
+class ListSaid(BaseModel):
+    said: str = ""
+
+
+def _text(s: str) -> Response:
+    return Response(content=s.rstrip() + "\n", media_type="text/plain")
+
+
+def _local_only(request: Request) -> None:
+    host = (request.client.host if request.client else "") or ""
+    if host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+        raise HTTPException(403, "the grocery list only changes from byerway itself")
+
+
+async def _sheet_post(body: dict) -> dict:
+    """One Apps Script call on the pantry sheet, the way the app makes it.
+    Apps Script answers a POST with a redirect to the result."""
+    import httpx
+    url = rescan.load_config().get("sheets_url") or ""
+    if not url:
+        raise HTTPException(503, "pantry sheet is not configured yet")
+    async with httpx.AsyncClient(timeout=60, follow_redirects=True) as c:
+        r = await c.post(url, content=json.dumps(body), headers={"Content-Type": "application/json"})
+        r.raise_for_status()
+    try:
+        out = r.json()
+    except ValueError:
+        out = {}
+    if isinstance(out, dict) and out.get("ok") is False:
+        raise HTTPException(502, "the pantry sheet said: %s" % str(out.get("error") or "no")[:160])
+    return out if isinstance(out, dict) else {}
+
+
+async def _lists() -> tuple[list[dict], str, str]:
+    """(the lists, the workspace, the default list's name)."""
+    cfg = rescan.load_config()
+    lists = pantry_list.rows_to_lists(await _pantry_rows("GroceryLists"))
+    return lists, cfg.get("workspace_id") or "", cfg.get("grocery_list") or pantry_list.DEFAULT_NAME
+
+
+async def _save_list(lst: dict, ws: str) -> None:
+    await _sheet_post({"action": "upsert_grocery_list", "list": pantry_list.list_to_row(lst, ws)})
+
+
+async def _live_deals() -> list[dict]:
+    """CircularDeals, kept 10 minutes: the sheet takes up to 80 s to read it."""
+    hit = _deals_cache.get("rows")
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
+    rows = await _pantry_rows("CircularDeals")
+    _deals_cache["rows"] = (time.time(), rows)
+    return rows
+
+
+async def _change_list(said: str, change, create: bool = True) -> str:
+    """Read the lists fresh, pick the one meant, change it, save it, and say
+    what happened. `change(lst)` returns (reply, changed). Done under one
+    lock so two requests at once don't undo each other."""
+    async with _list_lock:
+        lists, ws, default = await _lists()
+        lst, problem = pantry_list.choose(lists, said, default, create=create, workspace_id=ws)
+        if problem:
+            return problem
+        before = json.dumps(lst, sort_keys=True)
+        reply, _ = change(lst)
+        if json.dumps(lst, sort_keys=True) != before:
+            await _save_list(lst, ws)
+        return reply
+
+
+@app.get("/api/pantry/list", response_class=Response)
+async def pantry_list_show(request: Request, q: str = Query("", max_length=300)) -> Response:
+    """A grocery list in a few lines ("what's on the costco list"), or
+    every list when asked for "lists"."""
+    _local_only(request)
+    lists, _, default = await _lists()
+    return _text(pantry_list.show_text(lists, q, default))
+
+
+@app.post("/api/pantry/list/add", response_class=Response)
+async def pantry_list_add(body: ListSaid, request: Request) -> Response:
+    """"add milk, eggs and 2 loaves of bread to the list"."""
+    _local_only(request)
+    what, _, store = pantry_list.add_request(body.said)
+    known: tuple = ()
+    if re.search(r"\s(?:and|&)\s", what):
+        try:
+            known = tuple(str(p.get("name") or "") for p in await _pantry_rows("Products"))
+        except Exception:
+            known = ()
+    items, skipped = pantry_list.parse_items(what, known)
+    if not items:
+        return _text("Say what to add, like \"add milk and eggs to the list\".")
+
+    def change(lst):
+        done = pantry_list.add_items(lst, items, store=store)
+        return pantry_list.added_text(lst, done, skipped), True
+    return _text(await _change_list(body.said, change))
+
+
+@app.post("/api/pantry/list/change", response_class=Response)
+async def pantry_list_change(body: ListSaid, request: Request) -> Response:
+    """"take milk off the list", "I got the eggs", "clear the checked ones"."""
+    _local_only(request)
+    kind, what, _ = pantry_list.change_request(body.said)
+    if not kind:
+        return _text("Say what to take off or check off, like \"take milk off the list\" or \"I got the eggs\".")
+
+    def change(lst):
+        res = pantry_list.remove_or_check(lst, kind, what)
+        return pantry_list.changed_text(lst, kind, res), True
+    return _text(await _change_list(body.said, change, create=False))
+
+
+@app.post("/api/pantry/list/add-low", response_class=Response)
+async def pantry_list_add_low(body: ListSaid, request: Request) -> Response:
+    """Everything running low (Pantry Portal's rule), or one section's."""
+    _local_only(request)
+    items, section = pantry_list.low_items(await _pantry_rows("Products"),
+                                           await _pantry_rows("Inventory"), body.said)
+    if not items:
+        return _text("Nothing%s is running low." % ((" in " + section) if section else ""))
+
+    def change(lst):
+        done = pantry_list.add_items(lst, items)
+        return pantry_list.added_text(lst, done), True
+    return _text(await _change_list(body.said, change))
+
+
+@app.post("/api/pantry/list/add-deal", response_class=Response)
+async def pantry_list_add_deal(body: ListSaid, request: Request) -> Response:
+    """"add the c-town chicken deal": the cheapest live deal that matches."""
+    _local_only(request)
+    deal, others, stores = pantry_list.best_deal(await _live_deals(), datetime.now().date().isoformat(), body.said)
+    if deal is None:
+        return _text(pantry_list.no_deal_text(body.said, stores))
+
+    def change(lst):
+        done = pantry_list.add_items(lst, [pantry_list.deal_item(deal)])
+        return pantry_list.deal_added_text(lst, done, deal, others), True
+    return _text(await _change_list(body.said, change))
+
+
+@app.post("/api/pantry/list/email", response_class=Response)
+async def pantry_list_email(body: ListSaid, request: Request) -> Response:
+    """Emails a list, from the pantry sheet's own Gmail (Apps Script's
+    send_invite_email), to people with access to the pantry: "me" (its
+    owner), anyone by the name on their address, or "everyone"."""
+    _local_only(request)
+    cfg = rescan.load_config()
+    workspaces = await _pantry_rows("Workspaces")
+    people = pantry_list.pantry_people(await _pantry_rows("Permissions"), workspaces,
+                                       cfg.get("workspace_id") or "", cfg.get("list_contacts") or {})
+    pantry = next((str(w.get("display_name") or "") for w in workspaces if w.get("display_name")), "")
+    if not people:
+        return _text("I can't email the list: nobody has access to this pantry's sheet yet.")
+    who = pantry_list.recipients(body.said, people)
+    if not who:
+        return _text("Who should get it? I can email %s." % pantry_list.people_text(people, pantry))
+    lists, ws, default = await _lists()
+    lst, problem = pantry_list.choose(lists, body.said, default, create=False, workspace_id=ws)
+    if problem:
+        return _text(problem)
+    left = [i for i in lst["items"] if not i.get("checked")]
+    if not left:
+        return _text("Nothing to send: %s has nothing left to get." % lst["name"])
+    await _sheet_post({"action": "send_invite_email",
+                       "to": ",".join(r["email"] for r in who),
+                       "subject": "Grocery list: %s" % lst["name"],
+                       "plainText": pantry_list.list_text(lst) + "\n\nSent by P³ from Pantry Portal.",
+                       "htmlBody": pantry_list.list_html(lst)})
+    return _text("Emailed %s (%d to get) to %s." % (lst["name"], len(left),
+                                                   pantry_list._names([r["label"] for r in who])))
 
 
 @app.get("/api/img/{key}")
