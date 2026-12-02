@@ -17,6 +17,11 @@ the Google Sheets the apps already use and sends what's due:
     - pantry items dropping to their restock level
     - a watched item on sale at a saved store (CircularDeals tab), once per price
     - items expiring within 3 days (dates the phone shares: the sheet has none)
+    - the weekly update (Sunday 9 AM by default, after Saturday night's rescan):
+      this week's circulars per store and what's low, by category. It goes to
+      phones that turned on Weekly Summary, and to phones named in rescan.json
+      "weekly_summary": {"only": [labels]}, which get nothing else from the
+      pantry (they asked for one update a week, not a stream).
     Each phone shares its alert switches, watchlist and upcoming expiry dates
     (POST /api/push/prefs), so these come with the app closed, like Power
     Tracker's reminders, and only the alerts that phone has turned on.
@@ -44,7 +49,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from . import rescan
+from . import pantry_view, rescan
 
 log = logging.getLogger("push")
 
@@ -63,7 +68,7 @@ PUSH_HOSTS = ("fcm.googleapis.com", "web.push.apple.com", "updates.push.services
               ".notify.windows.com", "push.services.mozilla.com")
 SCRIPT_URL_RE = re.compile(r"^https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec$")
 DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]   # datetime.weekday() order
-PANTRY_CATEGORIES = ("deal_alerts", "low_stock", "expiration")   # the app's switch names the server honours
+PANTRY_CATEGORIES = ("deal_alerts", "low_stock", "expiration", "weekly_summary")   # the app's switch names the server honours
 MAX_WATCH = 300
 MAX_EXPIRING = 500
 EXPIRING_DAYS = 3                         # the app's own rule: within 3 days
@@ -165,14 +170,14 @@ def is_subscribed(endpoint: str) -> bool:
 
 def _subs(app: str) -> list[dict]:
     with db() as con:
-        rows = con.execute("select endpoint, sub_json, hub_url, prefs from subs where app=?", (app,)).fetchall()
+        rows = con.execute("select endpoint, sub_json, hub_url, prefs, label from subs where app=?", (app,)).fetchall()
     out = []
-    for e, s, h, p in rows:
+    for e, s, h, p, lab in rows:
         try:
             prefs = json.loads(p) if p else {}
         except json.JSONDecodeError:
             prefs = {}
-        out.append({"endpoint": e, "sub": json.loads(s), "hub_url": h, "prefs": prefs})
+        out.append({"endpoint": e, "sub": json.loads(s), "hub_url": h, "prefs": prefs, "label": lab or ""})
     return out
 
 
@@ -210,8 +215,48 @@ def set_prefs(endpoint: str, prefs) -> dict:
 
 
 def _wants(sub: dict, category: str) -> bool:
-    """A phone that never shared its switches gets everything (the app's defaults are on)."""
-    return (sub.get("prefs") or {}).get("categories", {}).get(category, True)
+    """A phone that never shared its switches gets everything (the app's defaults are on),
+    except the weekly summary, which the app has off until someone turns it on."""
+    return (sub.get("prefs") or {}).get("categories", {}).get(category, category != "weekly_summary")
+
+
+# ── The weekly update ─────────────────────────────────────────────────
+WEEKLY_DEFAULT = {"day": "sun", "time": "09:00", "only": []}
+
+
+def weekly_config(cfg: dict) -> Optional[dict]:
+    """rescan.json "weekly_summary": {"day", "time", "only": [labels]}, or "off"."""
+    w = cfg.get("weekly_summary")
+    if w == "off":
+        return None
+    out = dict(WEEKLY_DEFAULT)
+    if isinstance(w, dict):
+        if str(w.get("day") or "").lower()[:3] in DAY_KEYS:
+            out["day"] = str(w["day"]).lower()[:3]
+        if _at(_now(), w.get("time")):
+            out["time"] = str(w["time"])
+        out["only"] = [str(x).strip().lower() for x in (w.get("only") or []) if str(x).strip()]
+    return out
+
+
+def weekly_due(now: datetime, w: Optional[dict]) -> Optional[str]:
+    """The date to send this week's update on, if it's due right now."""
+    if not w or DAY_KEYS[now.weekday()] != w["day"]:
+        return None
+    when = _at(now, w["time"])
+    if not when or not (when <= now < when + REMINDER_WINDOW):
+        return None
+    return now.date().isoformat()
+
+
+def weekly_only(sub: dict, w: Optional[dict]) -> bool:
+    """A phone that asked for the weekly update and nothing else."""
+    return bool(w) and (sub.get("label") or "").strip().lower() in w["only"]
+
+
+def wants_weekly(sub: dict, w: Optional[dict]) -> bool:
+    return bool(w) and (weekly_only(sub, w)
+                        or (sub.get("prefs") or {}).get("categories", {}).get("weekly_summary") is True)
 
 
 def _tag(endpoint: str) -> str:
@@ -285,7 +330,10 @@ def handle_rescan_result(state: dict, slot: Optional[str], sender: Sender = webp
         return 0
     body = "Try again from Pantry Portal: " + str(state.get("error") or "")[:120]
     sent = 0
+    w = weekly_config(rescan.load_config())
     for s in _subs("pantry"):
+        if weekly_only(s, w):
+            continue
         sent += send(s["endpoint"], s["sub"], {
             "title": "Grocery rescan failed",
             "body": body,
@@ -539,10 +587,14 @@ async def check_once(client: httpx.AsyncClient, sender: Sender = webpush_send, n
                     sent += send(s["endpoint"], s["sub"], {**n, "url": APP_URLS["power"], "tag": n["kind"]}, sender)
 
     # Pantry Portal: the family sheet, daytime only.
-    pantry_subs = _subs("pantry")
+    all_pantry = _subs("pantry")
     cfg = rescan.load_config()
-    if pantry_subs and cfg.get("sheets_url") and PANTRY_HOURS[0] <= now.hour < PANTRY_HOURS[1]:
+    w = weekly_config(cfg)
+    # Phones that asked for the weekly update only get nothing else below.
+    pantry_subs = [s for s in all_pantry if not weekly_only(s, w)]
+    if all_pantry and cfg.get("sheets_url") and PANTRY_HOURS[0] <= now.hour < PANTRY_HOURS[1]:
         ws = cfg.get("workspace_id") or ""
+        data = None
         try:
             names = {"shipments": "Shipment", "products": "Products", "inventory": "Inventory"}
             data = {k: _rows(await _read(client, cfg["sheets_url"], v)) for k, v in names.items()}
@@ -556,6 +608,21 @@ async def check_once(client: httpx.AsyncClient, sender: Sender = webpush_send, n
                         sent += send(s["endpoint"], s["sub"], {**n, "url": url, "tag": n["kind"].split(":")[0]}, sender)
         except Exception as e:
             log.warning("push: pantry check failed: %r", e)
+        # The weekly update: this week's circulars and what's low, once a week.
+        day = weekly_due(now, w)
+        weekly_subs = [s for s in all_pantry if wants_weekly(s, w)]
+        if day and weekly_subs and data is not None and not _seen("weekly", day):
+            try:
+                _DEALS.update(rows=_rows(await _read(client, cfg["sheets_url"], "CircularDeals")), at=time.time())
+                mine = lambda rows: [r for r in rows if str(r.get("workspace_id") or "") in ("", ws)]
+                week = pantry_view.week_summary(mine(data["products"]), mine(data["inventory"]),
+                                                mine(_DEALS["rows"]), now.date().isoformat())
+                _mark("weekly", day)
+                for s in weekly_subs:
+                    sent += send(s["endpoint"], s["sub"], {"title": week["title"], "body": week["body"],
+                                                          "url": APP_URLS["pantry"], "tag": "weekly"}, sender)
+            except Exception as e:
+                log.warning("push: weekly update failed: %r", e)
         # Watched items on sale: each phone's own watchlist, once per store and price.
         watchers = [s for s in pantry_subs if (s.get("prefs") or {}).get("watch") and _wants(s, "deal_alerts")]
         if watchers:

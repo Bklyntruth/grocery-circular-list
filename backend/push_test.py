@@ -241,7 +241,7 @@ class PantryPhoneAlerts(Loop):
             "extra": "ignored"})
         self.assertEqual(r, {"ok": True, "watch": 1, "expiring": 1})
         sub = push._subs("pantry")[0]
-        self.assertEqual(sub["prefs"]["categories"], {"deal_alerts": False, "low_stock": True})
+        self.assertEqual(sub["prefs"]["categories"], {"deal_alerts": False, "low_stock": True, "weekly_summary": True})
         self.assertEqual(sub["prefs"]["watch"], [{"id": "b1", "name": "Skippy"}])
         self.assertFalse(push._wants(sub, "deal_alerts"))
         self.assertTrue(push._wants(sub, "expiration"), "a switch the phone didn't send stays on")
@@ -303,6 +303,72 @@ class PantryPhoneAlerts(Loop):
         self.run_at(at(0, 9, 5))
         got = sorted((e.rsplit("/", 1)[1], p["tag"]) for e, p in self.sent)
         self.assertEqual(got, [("phone5", "low"), ("phone5", "shipment"), ("phone6", "shipment")])
+
+
+class WeeklyUpdate(unittest.TestCase):
+    """Sunday's update: this week's circulars and what's low. Phones named in
+    rescan.json "weekly_summary".only get it and nothing else from the pantry."""
+
+    client = Loop.client
+    run_at = Loop.run_at
+
+    def setUp(self):
+        reset()
+        self.hub = hub_data(last_workout_days=0)
+        self.sent = []
+        (Path(TMP) / "rescan.json").write_text(json.dumps({
+            "sheets_url": PANTRY, "workspace_id": "ws1",
+            "weekly_summary": {"only": ["Terrence Byers"]}}))
+        deals = [("Key Food", "ws1", "Bananas", "$0.59", "2026-10-16", "2026-10-22"),
+                 ("C-Town", "ws1", "Milk", "$3.49", "2026-10-16", "2026-10-22"),
+                 ("C-Town", "other", "Not ours", "$1", "", "")]
+        self.pantry = pantry_sheet(shipments=["A1"], low=["p1"], deals=deals)
+        push.subscribe("pantry", phone(1), label="Terrence Byers")        # weekly only
+        push.subscribe("pantry", phone(2))                                 # the usual alerts
+        push.subscribe("pantry", phone(3))                                 # usual alerts + Weekly Summary switch
+        push.set_prefs(phone(3)["endpoint"], {"categories": {"weekly_summary": True}})
+
+    def who(self, tag=None):
+        return sorted(e.rsplit("/", 1)[1] for e, p in self.sent if tag is None or p["tag"] == tag)
+
+    def test_sunday_morning_once_to_the_phones_that_want_it(self):
+        self.run_at(at(5, 9))                          # Saturday: baseline, no weekly
+        self.assertEqual(self.who("weekly"), [])
+        self.run_at(at(6, 8, 55))                      # Sunday, not yet 9
+        self.assertEqual(self.who("weekly"), [])
+        self.run_at(at(6, 9, 2))
+        self.run_at(at(6, 9, 7))                       # next check: already sent
+        self.assertEqual(self.who("weekly"), ["phone1", "phone3"])
+        week = next(p for _, p in self.sent if p["tag"] == "weekly")
+        self.assertEqual(week["title"], "This week's circulars: 2 deals")
+        self.assertEqual(week["body"], "C-Town 1, Key Food 1. 1 low: Coffee & Tea (Tub Tea).")
+        self.assertEqual(week["url"], push.APP_URLS["pantry"])
+
+    def test_weekly_only_phones_get_nothing_else(self):
+        self.run_at(at(0, 9))                          # baseline
+        self.pantry = pantry_sheet(shipments=["A1", "B2"], low=["p1", "p2"])
+        self.run_at(at(0, 9, 5))
+        self.assertEqual(self.who(), ["phone2", "phone2", "phone3", "phone3"], "shipment + low, not to phone1")
+        self.sent.clear()
+        push.handle_rescan_result({"error": "boom"}, "slot-1", lambda s, p: self.sent.append((s["endpoint"], p)) or 201)
+        self.assertEqual(self.who(), ["phone2", "phone3"], "a failed rescan isn't the weekly update either")
+
+    def test_off_or_another_day(self):
+        cfg = {"sheets_url": PANTRY, "workspace_id": "ws1", "weekly_summary": {"day": "fri", "time": "10:00", "only": ["terrence byers"]}}
+        (Path(TMP) / "rescan.json").write_text(json.dumps(cfg))
+        self.run_at(at(6, 9, 5))
+        self.assertEqual(self.who("weekly"), [])
+        self.run_at(at(4, 10, 5))                      # Friday 10:05
+        self.assertEqual(self.who("weekly"), ["phone1", "phone3"])
+        self.sent.clear()
+        cfg["weekly_summary"] = "off"
+        (Path(TMP) / "rescan.json").write_text(json.dumps(cfg))
+        self.run_at(at(11, 10, 5))                     # next Friday, switched off
+        self.assertEqual(self.who("weekly"), [])
+
+    def test_too_late_on_sunday_waits_for_next_week(self):
+        self.run_at(at(6, 12, 30))                     # 3.5 h late (server was down): skip
+        self.assertEqual(self.who("weekly"), [])
 
 
 class RescanFailureAlert(unittest.TestCase):

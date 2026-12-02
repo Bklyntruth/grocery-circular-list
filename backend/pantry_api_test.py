@@ -23,56 +23,187 @@ def deal(store, valid_to, name="", price=""):
 
 
 class LowStock(unittest.TestCase):
-    def test_lists_items_at_or_below_their_restock_level(self):
+    """Pantry Portal's stock rule (src/lib/stockLevel.js): low is 1 up to the
+    restock level; 0 with a level is out; 0 with none is a library item."""
+
+    def test_low_is_what_you_still_have_at_or_under_its_level(self):
         products = [p("1", "Peanut Butter", 2), p("2", "Oats", 3), p("3", "Rice", 5),
                     p("4", "No Threshold Item", 0)]
         inventory = [inv("1", 0), inv("2", 3), inv("3", 10), inv("4", 0)]
         out = _pantry_low_text(products, inventory)
-        self.assertIn("2 items at or below the restock level:", out)
-        self.assertIn("Oats (3 of 3)", out)
-        self.assertIn("Peanut Butter (0 of 2)", out)
+        self.assertIn("1 item running low:", out)
+        self.assertIn("Oats (3 left)", out)
+        self.assertNotIn("Peanut Butter", out, "0 on hand is out, not low")
+        self.assertIn("Also 1 out of stock.", out)
         self.assertNotIn("Rice", out)
         self.assertNotIn("No Threshold Item", out)
 
+    def test_no_level_set_counts_as_low_at_one(self):
+        """Older imports wrote -1 for the level: the app treats that as none,
+        and an item with none is low when you're down to the last one."""
+        out = _pantry_low_text([p("1", "Brown Rice Pilaf", -2), p("2", "Couscous", -2)], [inv("1", 1), inv("2", 2)])
+        self.assertIn("Brown Rice Pilaf (1 left)", out)
+        self.assertNotIn("Couscous", out)
+
     def test_catalog_entries_with_no_inventory_row_are_ignored(self):
-        """The household's real pantry: 440 catalog entries, 30 stocked.
-        Only the 30 with an actual inventory row should be considered."""
         products = [p(str(i), f"Item {i:03d}", 1) for i in range(440)]
-        # Only pid "5" and "6" have a stock row; both are empty.
-        inventory = [inv("5", 0), inv("6", 0)]
-        out = _pantry_low_text(products, inventory)
-        self.assertIn("2 items at or below", out)
+        out = _pantry_low_text(products, [inv("5", 1), inv("6", 1)])
+        self.assertIn("2 items running low", out)
         self.assertNotIn("Item 000", out, "pid 0 is not in Inventory, so not reported")
 
-    def test_singular_plural(self):
-        self.assertIn("1 item at or below", _pantry_low_text([p("1", "Milk", 1)], [inv("1", 0)]))
-
     def test_empty_when_everything_is_above(self):
-        out = _pantry_low_text([p("1", "Oats", 2)], [inv("1", 10)])
-        self.assertEqual(out, "Nothing is at its restock level right now.")
+        self.assertEqual(_pantry_low_text([p("1", "Oats", 2)], [inv("1", 10)]), "Nothing is running low right now.")
 
     def test_sorted_alphabetically(self):
-        products = [p("1", "Zebra Bars", 1), p("2", "Apples", 1), p("3", "milk", 1)]
-        out = _pantry_low_text(products, [inv("1", 0), inv("2", 0), inv("3", 0)])
-        a = out.index("Apples")
-        m = out.index("milk")
-        z = out.index("Zebra Bars")
-        self.assertTrue(a < m < z, "should be case-insensitive sorted")
+        products = [dict(p("1", "Zebra Bars", 1), Category="Mixed"), dict(p("2", "Apples", 1), Category="Mixed"),
+                    dict(p("3", "milk", 1), Category="Mixed")]
+        out = _pantry_low_text(products, [inv("1", 1), inv("2", 1), inv("3", 1)])
+        self.assertTrue(out.index("Apples") < out.index("milk") < out.index("Zebra Bars"))
 
     def test_bad_numbers_are_ignored_quietly(self):
-        products = [p("1", "Oats", "not a number"), p("2", "Flour", 2)]
-        inventory = [inv("1", "junk"), inv("2", 1)]
-        out = _pantry_low_text(products, inventory)
+        out = _pantry_low_text([p("1", "Oats", "not a number"), p("2", "Flour", 2)], [inv("1", "junk"), inv("2", 1)])
         self.assertIn("Flour", out)
         self.assertNotIn("Oats", out)
 
     def test_long_list_is_truncated_with_a_count(self):
         products = [p(str(i), f"Item {i:03d}", 1) for i in range(60)]
-        inventory = [inv(str(i), 0) for i in range(60)]
-        out = _pantry_low_text(products, inventory, limit=10)
-        self.assertIn("60 items at or below", out)
+        out = _pantry_low_text(products, [inv(str(i), 1) for i in range(60)], limit=10)
+        self.assertIn("60 items running low", out)
         self.assertIn("... and 50 more", out)
-        self.assertEqual(out.count("\n"), 11, "header + 10 items + the '... more' line")
+        self.assertEqual(out.split("\n")[1].count(" left)"), 10)
+
+    def test_grouped_by_category_biggest_first(self):
+        products = [dict(p("1", "Milk", 1), Category="Dairy & Eggs"), dict(p("2", "Eggs", 12), Category="Dairy & Eggs"),
+                    dict(p("3", "Jasmine Rice", 2), Category="Food"), dict(p("4", "Laundry Pods", 1), Category="Laundry Care")]
+        out = _pantry_low_text(products, [inv("1", 1), inv("2", 3), inv("3", 1), inv("4", 1)])
+        lines = out.split("\n")
+        self.assertEqual(lines[0], "4 items running low:")
+        self.assertEqual(lines[1], "Dairy & Eggs (2): Eggs (3 left), Milk (1 left)")
+        self.assertIn("Pantry (1): Jasmine Rice (1 left)", lines, "'Food' is sorted by name")
+        self.assertIn("Household (1): Laundry Pods (1 left)", lines, "Laundry Care is Household")
+
+
+class Categories(unittest.TestCase):
+    def test_each_category_with_its_low_items_low_ones_first(self):
+        from backend.app.pantry_view import categories_text
+        products = [dict(p("1", "Milk", 1), Category="Dairy & Eggs"), dict(p("2", "Cheese", 1), Category="Dairy & Eggs"),
+                    dict(p("3", "Apples", 2), Category="Produce"), dict(p("9", "Catalog only", 1), Category="Frozen"),
+                    dict(p("8", "Sei Bella Cream", 1), Category="Sei Bella")]
+        out = categories_text(products, [inv("1", 1), inv("2", 4), inv("3", 5), inv("8", 0)])
+        lines = out.split("\n")
+        self.assertEqual(lines[0], "Pantry by category: 3 items in stock, 1 running low.")
+        self.assertEqual(lines[1], "Dairy & Eggs: 2 items, 1 low: Milk")
+        self.assertEqual(lines[2], "Produce: 1 item, none low")
+        self.assertEqual(lines[3], "Also 1 out of stock.")
+        self.assertNotIn("Frozen", out, "a catalog entry with no stock row isn't in the pantry")
+        self.assertNotIn("Sei Bella", out, "a category with nothing in stock gets no line")
+
+    def test_tidies_the_sheets_categories(self):
+        from backend.app.pantry_view import pantry_category
+        self.assertEqual(pantry_category({"Category": "Beverages And Beverages", "name": "x"}), "Beverages")
+        self.assertEqual(pantry_category({"Category": "Food", "name": "Garlic Powder"}), "Pantry")
+        self.assertEqual(pantry_category({"Category": "Food", "name": "Mystery Thing"}), "Food")
+        self.assertEqual(pantry_category({"Category": "", "name": "Mystery Thing"}), "Other")
+
+    def test_empty(self):
+        from backend.app.pantry_view import categories_text
+        self.assertEqual(categories_text([], []), "The pantry has nothing in stock yet.")
+
+
+class DealSections(unittest.TestCase):
+    def test_brands_beat_food_words(self):
+        from backend.app.pantry_view import name_category
+        self.assertEqual(name_category("Gerber 2nd Foods Apple Sweet Potato Pouch 3.50 Oz"), "Baby")
+        self.assertEqual(name_category("Bounty 6 Double Full Sheet (6=12) Roll"), "Household")
+        self.assertEqual(name_category("Old Spice Pure Sport Deo Twin 6 Oz"), "Personal Care")
+        self.assertEqual(name_category("Mac & Cheese Macaroni Cheese 5pk"), "Pantry")
+        self.assertNotEqual(name_category("Planters Salted Cocktail Peanuts"), "Pantry", "'salted' is not 'salt'")
+        self.assertEqual(name_category("Chicken Drumsticks"), "Meat")
+        self.assertEqual(name_category("Bowl & Basket Butter 1-lb. pkg."), "Dairy & Eggs", "butter isn't 'butt'")
+        self.assertEqual(name_category("HAMPTON FARMS PEANUTS"), "Snacks", "Hampton isn't 'ham'")
+        self.assertEqual(name_category("Buttermilk Pancake & Waffle Mix"), "Pantry")
+        self.assertEqual(name_category("Avocado Oil"), "Pantry")
+        self.assertEqual(name_category("Pink lemonade drink mix"), "Beverages")
+        self.assertEqual(name_category("Tetley Tea Bags British Blend"), "Coffee & Tea")
+        self.assertEqual(name_category("Folgers Classic Roast Ground Coffee"), "Coffee & Tea")
+        self.assertEqual(name_category("Arizona Green Tea 23 Oz"), "Beverages", "bottled tea is a drink")
+        self.assertEqual(name_category("Lipton Iced Tea"), "Beverages")
+        self.assertEqual(name_category("Gallon Zipper Bags"), "Household")
+        self.assertEqual(name_category("Bananas"), "Produce")
+
+
+class OneStore(unittest.TestCase):
+    today = "2026-11-30"
+
+    def deals(self):
+        return [deal("Key Food", "2026-12-04", "Chicken Drumsticks", "$1.49"),
+                deal("Key Food", "2026-12-04", "Pork Chops", "$2.99"),
+                deal("Key Food", "2026-12-04", "Bananas", "$0.59"),
+                deal("Key Food", "2026-11-20", "Old Steak", "$5.99"),
+                deal("C-Town", "2026-12-04", "Chicken Wings", "$1.99"),
+                deal("ShopRite", "2026-12-06", "Ground Beef", "$3.49")]
+
+    def test_a_store_by_section_cheapest_first(self):
+        from backend.app.pantry_view import store_text
+        out = store_text(self.deals(), self.today, "Key food deals")
+        self.assertTrue(out.startswith("Key Food: 3 live deals through Fri Dec 4, by section:"), out)
+        self.assertIn("Meat (2): Chicken Drumsticks $1.49; Pork Chops $2.99", out)
+        self.assertIn("Produce (1): Bananas $0.59", out)
+        self.assertNotIn("Old Steak", out, "ended deals are gone")
+        self.assertNotIn("C-Town", out)
+
+    def test_names_said_loosely(self):
+        from backend.app.pantry_view import stores_named
+        names = ["C-Town", "Key Food", "ShopRite", "Foodway"]
+        self.assertEqual(stores_named("keyfood circular", names), ["Key Food"])
+        self.assertEqual(stores_named("what's on sale at c town", names), ["C-Town"])
+        self.assertEqual(stores_named("shop right deals", names), ["ShopRite"])
+        self.assertEqual(stores_named("any deals", names), [])
+
+    def test_tea_is_a_section(self):
+        from backend.app.pantry_view import category_named
+        self.assertEqual(category_named("key food tea"), "Coffee & Tea")
+
+    def test_one_section_of_one_store(self):
+        from backend.app.pantry_view import store_text
+        out = store_text(self.deals(), self.today, "key food meat")
+        self.assertEqual(out.split("\n")[0], "Key Food: 2 meat deals through Fri Dec 4:")
+        self.assertNotIn("Bananas", out)
+
+    def test_a_section_across_stores(self):
+        from backend.app.pantry_view import store_text
+        out = store_text(self.deals(), self.today, "meat deals")
+        self.assertTrue(out.startswith("4 meat deals across the stores, cheapest first:"), out)
+        self.assertLess(out.index("Drumsticks"), out.index("Wings"))
+        self.assertIn("Ground Beef $3.49 at ShopRite", out)
+
+    def test_no_store_named_lists_the_stores(self):
+        from backend.app.pantry_view import store_text
+        out = store_text(self.deals(), self.today, "")
+        self.assertIn("deals live across 3 stores", out)
+        self.assertIn("Say a store for its deals", out)
+
+
+class Weekly(unittest.TestCase):
+    def test_lock_screen_sized_with_stores_and_low_by_category(self):
+        from backend.app.pantry_view import week_summary
+        products = [dict(p(str(i), f"Thing {i}", 1), category=c)
+                    for i, c in enumerate(["Dairy & Eggs"] * 3 + ["Pantry"] * 2 + ["Household", "Frozen", "Snacks",
+                                                                                       "Deli", "Bakery", "Seafood"])]
+        inventory = [inv(str(i), 1) for i in range(len(products))]
+        deals = [deal("ShopRite", "2026-12-06", f"Item {i}", "$1") for i in range(393)] + \
+                [deal("Key Food", "2026-12-04", f"Item {i}", "$1") for i in range(61)]
+        w = week_summary(products, inventory, deals, "2026-11-30")
+        self.assertEqual(w["title"], "This week's circulars: 454 deals")
+        self.assertTrue(w["body"].startswith("ShopRite 393, Key Food 61. 11 low: Dairy & Eggs (Thing 0, Thing 1 +1)"), w["body"])
+        self.assertLessEqual(len(w["body"]), 230)
+        self.assertTrue(w["body"].endswith("more.") or w["body"].endswith(")."), w["body"])
+        self.assertIn("Pantry by category", w["text"])
+
+    def test_nothing_low(self):
+        from backend.app.pantry_view import week_summary
+        w = week_summary([], [], [deal("C-Town", "", "Milk", "$3")], "2026-11-30")
+        self.assertEqual(w["body"], "C-Town 1. Nothing in the pantry is low.")
 
 
 class LiveDeals(unittest.TestCase):

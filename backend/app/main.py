@@ -195,6 +195,31 @@ async def pantry_summary() -> Response:
                     media_type="text/plain")
 
 
+@app.get("/api/pantry/categories", response_class=Response)
+async def pantry_categories() -> Response:
+    """The pantry by category: items in each and which are low."""
+    text = pantry_view.categories_text(await _pantry_rows("Products"), await _pantry_rows("Inventory"))
+    return Response(content=text + "\n", media_type="text/plain")
+
+
+@app.get("/api/pantry/store", response_class=Response)
+async def pantry_store(q: str = Query("", max_length=200)) -> Response:
+    """One store's live deals by section ("key food deals"), one section
+    ("key food meat"), or a section across stores ("meat deals")."""
+    text = pantry_view.store_text(await _pantry_rows("CircularDeals"),
+                                  datetime.now().date().isoformat(), q)
+    return Response(content=text + "\n", media_type="text/plain")
+
+
+@app.get("/api/pantry/week", response_class=Response)
+async def pantry_week() -> Response:
+    """The weekly update: this week's circulars and what's low, by category.
+    The same thing the Sunday lock-screen notification sums up."""
+    week = pantry_view.week_summary(await _pantry_rows("Products"), await _pantry_rows("Inventory"),
+                                    await _pantry_rows("CircularDeals"), datetime.now().date().isoformat())
+    return Response(content=week["text"] + "\n", media_type="text/plain")
+
+
 @app.get("/api/img/{key}")
 def get_image(key: str) -> Response:
     entry = _img_store.get(key)
