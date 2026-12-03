@@ -522,6 +522,50 @@ def list_html(lst: dict) -> str:
     return "".join(out)
 
 
+# ── The list as data, for P³'s watch app ──────────────────────────────────
+def item_ref(i: dict) -> str:
+    """What the watch calls an item when it checks it off: its id, or "k:"
+    and its name's key for an item saved without one."""
+    iid = str(i.get("id") or "").strip()
+    return iid or "k:" + item_key(i.get("name"))
+
+
+def list_view(lst: dict, most: int = 60) -> dict:
+    """One list as data: what's left, by section in the order the list reads
+    aloud, then what's checked off, so a wrong tap can be undone."""
+    items = [{"id": item_ref(i), "name": _item_text(i), "head": head, "checked": False}
+             for head, its in groups(lst) for i in its]
+    left = len(items)
+    got = [i for i in lst["items"] if i.get("checked") and str(i.get("name") or "").strip()]
+    items += [{"id": item_ref(i), "name": _item_text(i), "head": "Checked off", "checked": True} for i in got]
+    return {"ok": True, "list": lst["id"], "name": lst.get("name") or "Grocery list",
+            "left": left, "got": len(got), "items": items[:most], "more": max(0, len(items) - most)}
+
+
+def items_view(lists: list[dict], said: str = "", default_name: str = DEFAULT_NAME, most: int = 60) -> dict:
+    """The list a request means ("the costco list"), as list_view has it."""
+    if not lists:
+        return {"ok": False, "say": "There's no grocery list yet. Say \"add milk\" to start %s." % default_name}
+    lst, problem = choose(lists, said, default_name, create=False)
+    if problem:
+        return {"ok": False, "say": problem}
+    return list_view(lst, most)
+
+
+def set_checked(lst: dict, states: dict) -> list[str]:
+    """Checks items off (True) or puts them back (False), by the refs
+    list_view gave them. Returns the names that changed. An item taken off
+    since (on a phone, say) is simply not there to change."""
+    changed = []
+    for i in lst["items"]:
+        want = states.get(item_ref(i))
+        if want is None or bool(i.get("checked")) == bool(want):
+            continue
+        i["checked"] = bool(want)
+        changed.append(str(i.get("name") or ""))
+    return changed
+
+
 def _names(xs: list[str], most: int = 12) -> str:
     xs = list(xs)
     if len(xs) > most:

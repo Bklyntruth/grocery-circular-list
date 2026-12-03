@@ -311,6 +311,38 @@ async def pantry_list_show(request: Request, q: str = Query("", max_length=300))
     return _text(pantry_list.show_text(lists, q, default))
 
 
+@app.get("/api/pantry/list/items")
+async def pantry_list_items(request: Request, q: str = Query("", max_length=300)) -> dict:
+    """One list as data, for P³'s watch app: each item with its id, its
+    section and whether it's checked off."""
+    _local_only(request)
+    lists, _, default = await _lists()
+    return pantry_list.items_view(lists, q, default)
+
+
+class ListCheck(BaseModel):
+    list_id: str
+    checked: dict[str, bool] = {}
+
+
+@app.post("/api/pantry/list/check")
+async def pantry_list_check(body: ListCheck, request: Request) -> dict:
+    """Checks items off, or back on, by the ids /items gave them (taps on
+    the watch). Read fresh and saved under the same lock as every change."""
+    _local_only(request)
+    async with _list_lock:
+        lists, ws, _ = await _lists()
+        lst = next((l for l in lists if l["id"] == body.list_id), None)
+        if lst is None:
+            return {"ok": False, "say": "That list isn't there any more."}
+        changed = pantry_list.set_checked(lst, dict(list(body.checked.items())[:200]))
+        if changed:
+            await _save_list(lst, ws)
+    out = pantry_list.list_view(lst)
+    out["changed"] = changed
+    return out
+
+
 @app.post("/api/pantry/list/add", response_class=Response)
 async def pantry_list_add(body: ListSaid, request: Request) -> Response:
     """"add milk, eggs and 2 loaves of bread to the list"."""

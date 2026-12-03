@@ -132,6 +132,27 @@ class Reading(unittest.TestCase):
         self.assertEqual(lines[-1], "1 already checked off.")
         self.assertTrue(any(l.endswith(": Milk") for l in lines), text)
 
+    def test_as_data_for_the_watch(self):
+        lst = a_list("Milk", "Bananas", "Eggs", checked=("Eggs",))
+        lst["items"].append({"checked": False, "name": "Old Bread", "qty": 2})   # saved without an id
+        v = pl.list_view(lst)
+        self.assertEqual((v["ok"], v["name"], v["left"], v["got"], v["more"]), (True, "Weekly Shopping", 3, 1, 0))
+        self.assertEqual(v["items"][-1]["name"], "Eggs")
+        self.assertEqual((v["items"][-1]["head"], v["items"][-1]["checked"]), ("Checked off", True))
+        self.assertEqual([i["checked"] for i in v["items"][:3]], [False, False, False])
+        bread = next(i for i in v["items"] if i["name"].startswith("Old Bread"))
+        self.assertEqual((bread["id"], bread["name"]), ("k:old bread", "Old Bread x2"))
+        self.assertEqual(pl.list_view(lst, most=2)["more"], 2)
+
+    def test_checked_by_ref_and_back(self):
+        lst = a_list("Milk", "Eggs")
+        lst["items"].append({"checked": False, "name": "Old Bread", "qty": 1})
+        milk = lst["items"][0]["id"]
+        self.assertEqual(pl.set_checked(lst, {milk: True, "k:old bread": True, "gone": True}), ["Milk", "Old Bread"])
+        self.assertEqual(pl.set_checked(lst, {milk: True}), [])            # already checked: nothing changes
+        self.assertEqual(pl.set_checked(lst, {milk: False}), ["Milk"])
+        self.assertEqual([i["checked"] for i in lst["items"]], [False, False, True])
+
     def test_empty_and_done(self):
         self.assertIn("is empty", pl.list_text(a_list()))
         self.assertIn("Everything on Weekly Shopping is checked off (1 item)", pl.list_text(a_list("Milk", checked=("Milk",))))
@@ -285,6 +306,26 @@ class Endpoints(unittest.TestCase):
         self.assertEqual(self.posts[-1]["to"], "owner.person@example.com,mary.smith@example.com")
         self.assertEqual(self.say("email", "email the list"),
                          "Who should get it? I can email you, Dad, Marcus, Mary or everyone in 8417 Avenue J.")
+
+    def test_items_and_taps_from_the_watch(self):
+        self.assertEqual(self.client.get("/api/pantry/list/items").json()["ok"], False)   # no list yet
+        self.say("add", "add milk and eggs")
+        v = self.client.get("/api/pantry/list/items").json()
+        self.assertEqual((v["left"], sorted(i["name"] for i in v["items"])), (2, ["Eggs", "Milk"]))
+        eggs = next(i["id"] for i in v["items"] if i["name"] == "Eggs")
+        writes = len(self.posts)
+        r = self.client.post("/api/pantry/list/check", json={"list_id": v["list"], "checked": {eggs: True}}).json()
+        self.assertEqual((r["ok"], r["changed"], r["left"], r["got"]), (True, ["Eggs"], 1, 1))
+        self.assertEqual(r["items"][-1], {"id": eggs, "name": "Eggs", "head": "Checked off", "checked": True})
+        self.assertEqual(len(self.posts), writes + 1)
+        saved = json.loads(self.sheet["GroceryLists"][0]["items_json"])
+        self.assertTrue(next(i for i in saved if i["name"] == "Eggs")["checked"])
+        # The same tap again changes nothing and writes nothing; a gone list says so.
+        again = self.client.post("/api/pantry/list/check", json={"list_id": v["list"], "checked": {eggs: True}}).json()
+        self.assertEqual((again["changed"], len(self.posts)), ([], writes + 1))
+        gone = self.client.post("/api/pantry/list/check", json={"list_id": "nope", "checked": {eggs: False}}).json()
+        self.assertEqual(gone, {"ok": False, "say": "That list isn't there any more."})
+        self.assertIn("1 already checked off.", self.client.get("/api/pantry/list").text)
 
     def test_a_named_list_must_exist(self):
         self.assertIn("There's no Costco list", self.say("add", "add milk to the costco list"))
