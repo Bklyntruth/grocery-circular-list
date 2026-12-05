@@ -23,9 +23,18 @@ RECIPES_TAB = CORE["recipes_tab"]
 
 BASIC, WATER, UNSAID, MEASURE = set(W["BASIC_WORDS"]), set(W["WATER_WORDS"]), set(W["NOT_SAID"]), set(W["MEASURES"])
 PREPS, MADE, MEAT = set(W["PREP"]), set(W["MADE_WITH"]), set(W["MEATS"])
+FRUIT_VEG = set(W["PRODUCE"])
 LOOSE, LOOSER = set(W["LOOSE"]), set(W["LOOSER"])
 _BRAND_RE = re.compile(r"\b(?:%s)'?s?\b" % "|".join(re.escape(b) for b in sorted(W["BRANDS"], key=len, reverse=True)))
 _PACKED_RE = re.compile(r"\s(?:in|with|w|packed in|made with)\s")
+# A name's choices: "Lemons or Limes", "Beets, Sliced Carrots or Mixed Vegetables".
+_CHOICE_RE = re.compile(r",|\s(?:or|and)\s|/")
+
+
+def _join_cuts(s: str) -> str:
+    """"Bone-In" and "Skin-On" are one describing word each, so "Bone In
+    Chicken Thighs" isn't read as something packed "in" chicken thighs."""
+    return re.sub(r"\bskin on\b", "skinon", re.sub(r"\bbone in\b", "bonein", s))
 
 
 def words(s) -> list[str]:
@@ -50,7 +59,8 @@ def _strip_amounts(s) -> str:
 
 def key(ingredient) -> str:
     """"2 lb boneless skinless chicken thighs (about 6)" -> "chicken thigh"."""
-    return " ".join(stem(w) for w in words(_strip_amounts(ingredient)) if w not in PREPS)
+    return " ".join(stem(w) for w in _join_cuts(" ".join(words(_strip_amounts(ingredient)))).split(" ")
+                    if w and w not in PREPS)
 
 
 def choices(ingredient) -> list[str]:
@@ -74,13 +84,21 @@ def names_it(product_name, ingredient_key: str) -> bool:
     want = [w for w in str(ingredient_key or "").split(" ") if w]
     if not want:
         return False
-    plain = _BRAND_RE.sub(" ", " ".join(words(product_name)))
+    plain = _BRAND_RE.sub(" ", _join_cuts(" ".join(words(product_name))))
     core = _PACKED_RE.split(" " + plain + " ")[0].strip() or plain
     have = [stem(w) for w in words(core)]
     if not all(w in have for w in want):
         return False
     if any(w in MADE and w not in want for w in have):
         return False
+    # Another fruit or vegetable in the same choice: something else, or two
+    # circular items run together ("Hass Russet Potatoes Avocados").
+    if any(w in FRUIT_VEG for w in want):
+        options = [[stem(w) for w in _BRAND_RE.sub(" ", _join_cuts(" ".join(words(c)))).split(" ") if w]
+                   for c in _CHOICE_RE.split(str("" if product_name is None else product_name).lower().replace("&", " and "))]
+        choice = next((c for c in options if all(w in c for w in want)), have)
+        if any(w in FRUIT_VEG and w not in want for w in choice):
+            return False
     if any(w in MEAT for w in want):
         return True
     return not any(w in MEAT for w in have)
@@ -155,7 +173,23 @@ def find_in_pantry(ingredient: dict, inventory: list[dict]) -> list[dict]:
     return sorted(hits, key=lambda p: -_qty(p))
 
 
-def cheapest_deal(ingredient: dict, deals: list[dict]):
+def lists_several(name) -> bool:
+    """A circular line that lists several products: two commas, or a comma
+    and "or" ("Small Whole Beets, Cut Beets, Sliced Carrots, Sliced Beets or
+    Libby's Mixed Vegetables")."""
+    n = str("" if name is None else name)
+    return n.count(",") >= 2 or ("," in n and bool(re.search(r"\bor\b", n, re.I)))
+
+
+def _store_of(d: dict) -> str:
+    return str(d.get("store") or "").strip().lower()
+
+
+def deal_hits(ingredient: dict, deals: list[dict]) -> list[dict]:
+    """The priced deals that are the ingredient, cheapest first. A line
+    listing several products counts only at a store with no deal on the
+    item by itself: C-Town's canned "...Sliced Carrots or Libby's Mixed
+    Vegetables" isn't its fresh carrots."""
     keys = _keys(ingredient)
     priced = [dict(d, each=price_each(d.get("price"))) for d in deals or []]
     priced = [d for d in priced if d["each"] is not None]
@@ -163,8 +197,24 @@ def cheapest_deal(ingredient: dict, deals: list[dict]):
     if not hits:
         loose = [lk for lk, k in ((_looser(k, LOOSE), k) for k in keys) if lk and lk != k]
         hits = [d for d in priced if any(names_it(d.get("name"), k) for k in loose)]
+    alone = {_store_of(d) for d in hits if not lists_several(d.get("name"))}
+    hits = [d for d in hits if not lists_several(d.get("name")) or _store_of(d) not in alone]
     hits.sort(key=lambda d: (d["each"], len(words(d.get("name")))))
+    return hits
+
+
+def cheapest_deal(ingredient: dict, deals: list[dict]):
+    hits = deal_hits(ingredient, deals)
     return hits[0] if hits else None
+
+
+def store_deals(ingredient: dict, deals: list[dict], most: int = 6) -> list[dict]:
+    """The cheapest deal on the ingredient at each store, cheapest first, so
+    P³ can compare one item across stores. The first is cheapest_deal()."""
+    best: dict = {}
+    for d in deal_hits(ingredient, deals):
+        best.setdefault(str(d.get("store") or "").strip().lower(), d)
+    return list(best.values())[:most]
 
 
 def rank_recipes(recipes: list[dict], inventory: list[dict], deals: list[dict]) -> list[dict]:
@@ -173,7 +223,8 @@ def rank_recipes(recipes: list[dict], inventory: list[dict], deals: list[dict]) 
         parts = []
         for i in r["ingredients"]:
             have = find_in_pantry(i, inventory)
-            parts.append(dict(i, have=have, deal=None if have else cheapest_deal(i, deals)))
+            by_store = [] if have else store_deals(i, deals)
+            parts.append(dict(i, have=have, deal=by_store[0] if by_store else None, deals=by_store))
         essentials = [p for p in parts if p.get("essential")]
         have_n = sum(1 for p in essentials if p["have"])
         out.append(dict(r, parts=parts, have_essential=have_n, need_essential=len(essentials),

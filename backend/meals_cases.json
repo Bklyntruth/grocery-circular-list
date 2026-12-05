@@ -235,6 +235,71 @@
    "Dial Body Wash",
    "body",
    false
+  ],
+  [
+   "Bone-In Chicken Thighs",
+   "chicken thighs",
+   true
+  ],
+  [
+   "Bone In Prime Shell Steaks",
+   "shell steak",
+   true
+  ],
+  [
+   "Boneless Chuck Short Ribs",
+   "2 lb meaty bone-in chuck short ribs",
+   true
+  ],
+  [
+   "Fresh Mexico US Hass Russet Potatoes Avocados",
+   "russet potatoes",
+   false
+  ],
+  [
+   "Garlic Mashed Potatoes",
+   "potatoes",
+   false
+  ],
+  [
+   "Garlic Mashed Potatoes",
+   "garlic",
+   false
+  ],
+  [
+   "Grape Tomatoes",
+   "tomatoes",
+   true
+  ],
+  [
+   "Lemons or Limes",
+   "lemons",
+   true
+  ],
+  [
+   "Banana Peppers",
+   "peppers",
+   false
+  ],
+  [
+   "Banana Peppers",
+   "banana peppers",
+   true
+  ],
+  [
+   "Orange Bell Peppers",
+   "bell pepper",
+   true
+  ],
+  [
+   "Baby Spinach & Kale",
+   "spinach",
+   true
+  ],
+  [
+   "Small Whole Beets, Cut Beets, Sliced Carrots, Sliced Beets or Libby's Mixed Vegetables",
+   "carrots",
+   true
   ]
  ],
  "key": [
@@ -261,6 +326,14 @@
   [
    "Peaches",
    "peach"
+  ],
+  [
+   "2 lb meaty bone-in chuck short ribs",
+   "chuck short rib"
+  ],
+  [
+   "4 skin-on chicken thighs",
+   "chicken thigh"
   ]
  ],
  "choices": [
@@ -930,5 +1003,114 @@
    "c",
    "d"
   ]
- }
+ },
+ "cheapest_deal": [
+  {
+   "why": "a line listing several products loses to the store's deal on the item alone",
+   "ingredient": {
+    "label": "Carrots"
+   },
+   "deals": [
+    {
+     "store": "C-Town",
+     "name": "Small Whole Beets, Cut Beets, Sliced Carrots, Sliced Beets or Libby's Mixed Vegetables",
+     "price": "1.99"
+    },
+    {
+     "store": "C-Town",
+     "name": "California CELLO CARROTS",
+     "price": "2/$5.00"
+    },
+    {
+     "store": "ShopRite",
+     "name": "Carrots",
+     "price": "3.99"
+    }
+   ],
+   "want": "2/$5.00 at C-Town"
+  },
+  {
+   "why": "...but counts where the store has nothing else on it",
+   "ingredient": {
+    "label": "Carrots"
+   },
+   "deals": [
+    {
+     "store": "C-Town",
+     "name": "Small Whole Beets, Cut Beets, Sliced Carrots, Sliced Beets or Libby's Mixed Vegetables",
+     "price": "1.99"
+    },
+    {
+     "store": "ShopRite",
+     "name": "Carrots",
+     "price": "3.99"
+    }
+   ],
+   "want": "1.99 at C-Town"
+  },
+  {
+   "why": "two circular items run together aren't the potatoes",
+   "ingredient": {
+    "label": "Russet potatoes"
+   },
+   "deals": [
+    {
+     "store": "Foodway",
+     "name": "Fresh Mexico US Hass Russet Potatoes Avocados",
+     "price": "4/$5.99"
+    },
+    {
+     "store": "Key Food",
+     "name": "Russet Potatoes 5 lb Bag",
+     "price": "3.49"
+    }
+   ],
+   "want": "3.49 at Key Food"
+  },
+  {
+   "why": "bone-in is a cut, not 'packed in'",
+   "ingredient": {
+    "label": "Chicken thighs",
+    "keywords": [
+     "chicken thighs"
+    ]
+   },
+   "deals": [
+    {
+     "store": "Foodway",
+     "name": "Bone-In Chicken Thighs",
+     "price": "$1.29/lb"
+    }
+   ],
+   "want": "$1.29/lb at Foodway"
+  },
+  {
+   "why": "a recipe's bone-in short ribs find the store's short ribs",
+   "ingredient": {
+    "label": "Meaty bone-in chuck short ribs"
+   },
+   "deals": [
+    {
+     "store": "ShopRite",
+     "name": "Boneless Chuck Short Ribs",
+     "price": "$6.99/lb"
+    }
+   ],
+   "want": "$6.99/lb at ShopRite"
+  },
+  {
+   "why": "nothing that is the item",
+   "ingredient": {
+    "label": "Russet potatoes"
+   },
+   "deals": [
+    {
+     "store": "Foodway",
+     "name": "Fresh Mexico US Hass Russet Potatoes Avocados",
+     "price": "4/$5.99"
+    }
+   ],
+   "want": null
+  }
+ ]
 }

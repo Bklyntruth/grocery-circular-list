@@ -507,6 +507,10 @@ async def _food_data() -> tuple[list, list, list, list]:
     return stock, deals, meals.saved_recipes(recipe_rows), await _food_rules()
 
 
+def _food_deal(d: dict) -> dict:
+    return {k: d[k] for k in ("store", "name", "price", "per", "size") if d.get(k)}
+
+
 def _food_meal(r: dict, avoid: list[str]) -> dict:
     """A ranked recipe, as P³ reads it."""
     fit = meals.recipe_fit(r, avoid)
@@ -516,7 +520,8 @@ def _food_meal(r: dict, avoid: list[str]) -> dict:
         "ready": r["ready"], "have": r["have_essential"], "need": r["need_essential"],
         "parts": [{"label": p["label"], "amount": p.get("amount") or "", "essential": bool(p.get("essential")),
                    "have": [h["name"] for h in p["have"][:2]],
-                   "deal": {k: p["deal"][k] for k in ("store", "name", "price", "per") if p["deal"].get(k)} if p["deal"] else None,
+                   "deal": _food_deal(p["deal"]) if p["deal"] else None,
+                   "deals": [_food_deal(d) for d in p.get("deals") or []],
                    "leave_out": p["label"] in fit["leave_out"]}
                   for p in r["parts"]],
         "steps": list(r.get("steps") or []),

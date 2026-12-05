@@ -26,6 +26,11 @@ class SharedCases(unittest.TestCase):
         for product, keyword, want in CASES["is_the_food"]:
             self.assertEqual(meals.is_the_food(product, keyword), want, "%s / %s" % (product, keyword))
 
+    def test_cheapest_deal(self):
+        for c in CASES["cheapest_deal"]:
+            d = meals.cheapest_deal(c["ingredient"], c["deals"])
+            self.assertEqual("%s at %s" % (d["price"], d["store"]) if d else None, c["want"], c["why"])
+
     def test_words_choices_basics_prices(self):
         for s, want in CASES["key"]:
             self.assertEqual(meals.key(s), want, s)
@@ -95,6 +100,35 @@ class FoodRules(unittest.TestCase):
         self.assertEqual([r["id"] for r in meals.RECIPES if r["id"] not in
                           [x["id"] for x in meals.allowed_recipes(meals.RECIPES, ["shellfish"])]], ["shrimp_pasta"])
 
+
+
+
+class StoreDeals(unittest.TestCase):
+    """One item's price at every store: what P³ shows for "what are the
+    prices for each at the cheapest stores"."""
+    DEALS = [{"store": "C-Town", "name": "Yellow Onions 3 lb bag", "price": "$2.99"},
+             {"store": "Foodway", "name": "Onions", "price": "0.79", "per": "lb"},
+             {"store": "C-Town", "name": "Spanish Onions", "price": "0.99", "per": "lb"},
+             {"store": "Key Food", "name": "French Onion Dip", "price": "2/$5"},     # made with onion, not onions
+             {"store": "ShopRite", "name": "Red Onions", "price": "1.49"},
+             {"store": "Key Food", "name": "Onion Rings", "price": "", "per": ""}]   # no price: can't compare
+
+    def test_cheapest_at_each_store_first_is_the_cheapest_deal(self):
+        onion = {"label": "Onion", "keywords": ["onion"]}
+        got = meals.store_deals(onion, self.DEALS)
+        self.assertEqual([(d["store"], d["price"]) for d in got],
+                         [("Foodway", "0.79"), ("C-Town", "0.99"), ("ShopRite", "1.49")])
+        self.assertEqual(got[0]["name"], meals.cheapest_deal(onion, self.DEALS)["name"])
+        self.assertEqual(meals.store_deals({"label": "Saffron"}, self.DEALS), [])
+        self.assertEqual(len(meals.store_deals(onion, self.DEALS, most=2)), 2)
+
+    def test_rank_recipes_keeps_every_store(self):
+        r = {"id": "x", "name": "Soup", "ingredients": [{"label": "Onion", "essential": True, "keywords": ["onion"]}]}
+        part = meals.rank_recipes([r], [], self.DEALS)[0]["parts"][0]
+        self.assertEqual(part["deal"]["store"], "Foodway")
+        self.assertEqual([d["store"] for d in part["deals"]], ["Foodway", "C-Town", "ShopRite"])
+        had = meals.rank_recipes([r], [{"name": "Onions", "quantity": 2}], self.DEALS)[0]["parts"][0]
+        self.assertEqual((had["deal"], had["deals"]), (None, []))
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

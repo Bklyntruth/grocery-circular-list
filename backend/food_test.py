@@ -40,11 +40,17 @@ DEALS = [
     {"store_name": "Key Food", "product_name": "Chicken Thighs Family Pack", "price": "0.99", "unit": "lb",
      "valid_to": "2026-12-10"},
     {"store_name": "Key Food", "product_name": "Chicken Thighs", "price": "1.49", "valid_to": "2026-12-01"},   # ended
+    {"store_name": "Key Food", "product_name": "Chicken Thighs Boneless", "price": "2.49", "unit": "lb",
+     "valid_to": "2026-12-10"},
+    {"store_name": "Foodway", "product_name": "Bone-In Chicken Thighs", "price": "1.29", "unit": "lb",
+     "valid_to": "2026-12-10"},
     {"store_name": "ShopRite", "product_name": "Chicken Thighs Value Pack", "price": "1", "valid_to": "2026-12-10"},
     {"store_name": "Foodway", "product_name": "Penne Rigate Barilla", "price": "2/$3", "valid_to": "2026-12-10"},
     {"store_name": "C-Town", "product_name": "Dr. Squatch Body Wash", "price": "6.99", "valid_to": "2026-12-10"},
     {"store_name": "Foodway", "product_name": "Land O Lakes Butter", "price": "3.99", "valid_to": "2026-12-10"},
     {"store_name": "C-Town", "product_name": "Garlic Bread", "price": "2.49", "valid_to": "2026-12-10"},
+    {"store_name": "ShopRite", "product_name": "Bowl & Basket Yellow Onions", "price": "1.49", "unit": "per lb",
+     "valid_to": "2026-12-10"},
 ]
 
 
@@ -77,7 +83,20 @@ class Words(unittest.TestCase):
         deals = [food._deal(d) for d in food.live_food_deals(DEALS, TODAY)]
         thighs = next(d for d in deals if d["name"] == "Chicken Thighs Family Pack")
         self.assertEqual((thighs["store"], thighs["price"], thighs["per"]), ("Key Food", "0.99", "lb"))
+        onions = next(d for d in deals if d["name"] == "Bowl & Basket Yellow Onions")
+        self.assertEqual(onions["per"], "lb")                       # ShopRite writes "per lb"
+        shape = {u: {k: v for k, v in food._deal({"product_name": "x", "store_name": "ShopRite", "price": "3.99", "unit": u}).items()
+                     if k in ("per", "size")} for u in ("lb.", "ea.", "5-lb. Bag", "14 oz", "6-pack", "12 to 14-oz. pkg.", "for", "Fresh")}
+        self.assertEqual(shape, {"lb.": {"per": "lb"}, "ea.": {"per": "ea"}, "5-lb. Bag": {"size": "5-lb Bag"},
+                                 "14 oz": {"size": "14 oz"}, "6-pack": {"size": "6-pack"},
+                                 "12 to 14-oz. pkg.": {"size": "12 to 14-oz pkg"}, "for": {}, "Fresh": {}})
         self.assertEqual(next(d for d in deals if d["store"] == "ShopRite" and "Oxtail" in d["name"])["price"], "")
+        # Pieces of prices the picture reader couldn't read whole aren't prices.
+        for bad in ("2", "44", "1.8", 59):
+            self.assertEqual(food._deal({"product_name": "Boneless Chuck Short Ribs", "store_name": "ShopRite",
+                                         "price": bad})["price"], "", bad)
+        for good in ("2.99", "$3", "2/$5", "5/$5.00", "$1.99/lb", 2.99):
+            self.assertTrue(food._deal({"product_name": "x", "store_name": "C-Town", "price": good})["price"], good)
         self.assertNotIn("Chicken Thighs", [d["name"] for d in deals])          # ended
         self.assertNotIn("Dr. Squatch Body Wash", [d["name"] for d in deals])   # not food
 
@@ -260,6 +279,11 @@ class Endpoints(unittest.TestCase):
         self.assertEqual(parts["Yellow onion"]["have"], ["Yellow Onions"])
         self.assertEqual(parts["Chicken thighs"]["deal"], {"store": "Key Food", "name": "Chicken Thighs Family Pack",
                                                           "price": "0.99", "per": "lb"})
+        # Each store's cheapest, cheapest first: one item compared across stores.
+        self.assertEqual(parts["Chicken thighs"]["deals"], [
+            {"store": "Key Food", "name": "Chicken Thighs Family Pack", "price": "0.99", "per": "lb"},
+            {"store": "Foodway", "name": "Bone-In Chicken Thighs", "price": "1.29", "per": "lb"}])
+        self.assertEqual(parts["Yellow onion"]["deals"], [])     # in the pantry: nothing to buy
         self.assertEqual(parts["Garlic"]["have"], [])           # the couscous mix isn't garlic
         self.assertIsNone(parts["Garlic"]["deal"])              # nor is garlic bread
         self.assertEqual(got["conflicts"], ["Pork"])            # bacon, and this house avoids pork

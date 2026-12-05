@@ -41,19 +41,31 @@ def stock(products: list[dict], inventory: list[dict]) -> list[dict]:
 
 def _price_known(price: str) -> bool:
     # ShopRite's circular has its prices in pictures; a lone "1" is what's
-    # left when one couldn't be read, so it isn't a price to compare.
+    # left when one couldn't be read, so it isn't a price to compare. Nor is
+    # any other bare number with no cents ("2" short ribs, "44" corned beef,
+    # "1.8" stew beef): every store writes real prices "2.99", "$3" or "2/$5".
     p = str(price or "").strip()
+    if re.fullmatch(r"\d+(?:\.\d)?", p):
+        return False
     return bool(p) and p not in ("1", "0") and pv._price_cents(p) < 10 ** 9
+
+
+_SIZE_RE = re.compile(r"(?i)\b(?:lbs?|oz|fl|pack|pk|pkg|ct|count|bag|cont|carton|gal|qt|pt|ml)\b")
 
 
 def _deal(d: dict) -> dict:
     price = str(d.get("price") or "").strip()
     unit = str(d.get("unit") or "").strip()
-    per = unit if re.fullmatch(r"(?:/?\s*)?(?:lb|lbs|ea|each|oz|pk|pack|bag|dozen|doz)\.?", unit.lower()) else ""
+    # "lb", "/lb" or ShopRite's "per lb"
+    per = unit if re.fullmatch(r"(?:/\s*|per\s+)?(?:lb|lbs|ea|each|oz|pk|pack|bag|dozen|doz)\.?", unit.lower()) else ""
     out = {"name": str(d.get("product_name") or "").strip(), "store": str(d.get("store_name") or "").strip(),
            "price": price if _price_known(price) else ""}
     if per and out["price"]:
-        out["per"] = per.lstrip("/ ")
+        out["per"] = re.sub(r"(?i)^(?:/\s*|per\s+)|\.$", "", per)
+    elif out["price"] and re.search(r"\d", unit) and _SIZE_RE.search(unit):
+        # What the price buys ("5-lb. bag" -> "5-lb bag"): a bag isn't one of
+        # something, so P³ won't rank it against a price each.
+        out["size"] = re.sub(r"\.(?=\s|$)", "", unit)
     until = str(d.get("valid_to") or "")[:10]
     if until:
         out["until"] = until
