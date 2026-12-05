@@ -210,6 +210,8 @@ async def _resolve_gemini_key() -> Optional[str]:
         async with httpx.AsyncClient(timeout=30, follow_redirects=True) as c:
             r = await c.get(sheets_url, params={"action": "get_gemini_key"})
             key = (r.json() or {}).get("key") or None
+            if key == "_server":     # older Pantry Portal builds saved this placeholder
+                key = None
     except Exception as e:
         log.warning("could not read Gemini key from pantry: %s", e)
         return None

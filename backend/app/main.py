@@ -18,7 +18,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import locator, grocery_list, pantry_view, pantry_list, food, meals, ai
+from . import locator, grocery_list, pantry_view, pantry_list, food, meals, ai, keys
 from .adapters import email_imap
 from . import cache, rescan, push
 from .adapters import registry as adapter_registry
@@ -612,6 +612,24 @@ async def food_add(body: FoodItems, request: Request) -> Response:
         done = pantry_list.add_items(lst, items)
         return pantry_list.added_text(lst, done), True
     return _text(await _change_list(said, change))
+
+
+# ── Keys: does each one work right now? (P³'s "Test my keys" button) ──
+@app.get("/api/keys")
+async def keys_list(request: Request) -> dict:
+    """The keys this server uses: names and whether each is set, never the keys."""
+    _local_only(request)
+    return {"keys": await keys.listing()}
+
+
+@app.get("/api/keys/test")
+async def keys_test(request: Request, id: str = Query("", max_length=20)) -> dict:
+    """Test one key (?id=gemini|ocr|groq) or all of them. Byerway only."""
+    _local_only(request)
+    try:
+        return {"results": await keys.run(id or None)}
+    except KeyError:
+        raise HTTPException(400, "No such key. Try gemini, ocr or groq.")
 
 
 @app.get("/api/img/{key}")
