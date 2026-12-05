@@ -1,0 +1,934 @@
+{
+ "note": "Shared cases: Power Tracker (tests/sharedMeals.test.js), Pantry Portal and the grocery server (backend/meals_test.py) all run these, so the three apps match the same way. Copy this file to the other two when it changes.",
+ "is_the_food": [
+  [
+   "Perdue Boneless Chicken Breasts",
+   "chicken breast",
+   true
+  ],
+  [
+   "Chicken Thighs",
+   "chicken breast",
+   false
+  ],
+  [
+   "Large Grade A Eggs",
+   "eggs",
+   true
+  ],
+  [
+   "Chobani Greek Yogurt",
+   "greek yogurt",
+   true
+  ],
+  [
+   "Eggplant",
+   "egg",
+   false
+  ],
+  [
+   "Egg Noodles",
+   "egg",
+   false
+  ],
+  [
+   "Egg Noodles",
+   "egg noodle",
+   true
+  ],
+  [
+   "Couscous Mix Roasted Garlic & Olive Oil",
+   "garlic",
+   false
+  ],
+  [
+   "Chicken of the Sea Solid White Tuna",
+   "chicken",
+   false
+  ],
+  [
+   "Chicken of the Sea Solid White Tuna",
+   "tuna",
+   true
+  ],
+  [
+   "PERDUE WHOLE CHICKEN",
+   "chicken",
+   true
+  ],
+  [
+   "Ranch Dressing",
+   "ranch dressing",
+   true
+  ],
+  [
+   "Garlic Bread",
+   "garlic",
+   false
+  ],
+  [
+   "Large Eggs",
+   "egg",
+   true
+  ],
+  [
+   "Chunk Light Tuna in Vegetable Oil",
+   "vegetable oil",
+   false
+  ],
+  [
+   "Chunk Light Tuna in Vegetable Oil",
+   "tuna",
+   true
+  ],
+  [
+   "Brown Rice Pilaf",
+   "rice",
+   false
+  ],
+  [
+   "Quinoa & Brown Rice Blend Roasted Red Pepper & Basil",
+   "rice",
+   false
+  ],
+  [
+   "Furlani Garlic Toast",
+   "garlic",
+   false
+  ],
+  [
+   "Onions & Thymes Beef Brisket Imported",
+   "thyme",
+   false
+  ],
+  [
+   "Onions & Thymes Beef Brisket Imported",
+   "onion",
+   false
+  ],
+  [
+   "Extra Noodle Soup Mix with Real Chicken Flavor Broth",
+   "chicken",
+   false
+  ],
+  [
+   "Garlic Chicken Sausage",
+   "garlic",
+   false
+  ],
+  [
+   "Garlic Chicken Sausage",
+   "chicken sausage",
+   true
+  ],
+  [
+   "Young Green Jackfruit in Brine",
+   "jackfruit",
+   true
+  ],
+  [
+   "Country Fresh Skinless Boneless Chicken Thighs",
+   "chicken thigh",
+   true
+  ],
+  [
+   "Beef Oxtails",
+   "oxtail",
+   true
+  ],
+  [
+   "Ginger Ale",
+   "ginger",
+   false
+  ],
+  [
+   "Bowl & Basket Chicken Wings",
+   "chicken wing",
+   true
+  ],
+  [
+   "Beef Sirloin Steak",
+   "sirloin",
+   true
+  ],
+  [
+   "Rotisserie Chicken",
+   "rotisserie chicken",
+   true
+  ],
+  [
+   "Swanson Chicken Broth",
+   "chicken broth",
+   true
+  ],
+  [
+   "Swanson Chicken Broth",
+   "chicken",
+   false
+  ],
+  [
+   "Goya Black Beans",
+   "black bean",
+   true
+  ],
+  [
+   "Goya Black Beans",
+   "beans",
+   true
+  ],
+  [
+   "Hunt's Tomato Sauce",
+   "tomato",
+   false
+  ],
+  [
+   "Hunt's Tomato Sauce",
+   "tomato sauce",
+   true
+  ],
+  [
+   "Granola Bars Oats & Honey",
+   "granola",
+   false
+  ],
+  [
+   "Dole Pineapple Chunks in 100% Juice",
+   "pineapple",
+   true
+  ],
+  [
+   "Fresh Blueberries",
+   "blueberry",
+   true
+  ],
+  [
+   "Hass Avocados",
+   "avocado",
+   true
+  ],
+  [
+   "Tomatoes on the Vine",
+   "tomato",
+   true
+  ],
+  [
+   "Peaches",
+   "peach",
+   true
+  ],
+  [
+   "Onion Powder",
+   "onion",
+   false
+  ],
+  [
+   "Yellow Onions 3 lb Bag",
+   "yellow onion",
+   true
+  ],
+  [
+   "Red Onions",
+   "onion",
+   true
+  ],
+  [
+   "Dial Body Wash",
+   "body",
+   false
+  ]
+ ],
+ "key": [
+  [
+   "2 lb boneless skinless chicken thighs (about 6)",
+   "chicken thigh"
+  ],
+  [
+   "3 cloves garlic, minced",
+   "garlic"
+  ],
+  [
+   "1 (15 oz) can black beans, rinsed and drained",
+   "black bean"
+  ],
+  [
+   "2 cups fresh berries",
+   "berry"
+  ],
+  [
+   "1/2 cup diced tomatoes",
+   "tomato"
+  ],
+  [
+   "Peaches",
+   "peach"
+  ]
+ ],
+ "choices": [
+  [
+   "butter or margarine",
+   [
+    "butter",
+    "margarine"
+   ]
+  ],
+  [
+   "chicken broth/stock",
+   [
+    "chicken broth",
+    "stock"
+   ]
+  ],
+  [
+   "rice",
+   [
+    "rice"
+   ]
+  ]
+ ],
+ "basic": [
+  [
+   "salt",
+   true
+  ],
+  [
+   "Kosher salt and freshly ground black pepper, to taste",
+   true
+  ],
+  [
+   "1 cup warm water",
+   true
+  ],
+  [
+   "pepper",
+   true
+  ],
+  [
+   "bell pepper",
+   false
+  ],
+  [
+   "sea salt flakes",
+   false
+  ],
+  [
+   "coconut water",
+   false
+  ],
+  [
+   "",
+   false
+  ]
+ ],
+ "price_each": [
+  [
+   "$2.99",
+   2.99
+  ],
+  [
+   "2/$5",
+   2.5
+  ],
+  [
+   "$1.99/lb",
+   1.99
+  ],
+  [
+   "99¢",
+   0.99
+  ],
+  [
+   "BOGO",
+   null
+  ],
+  [
+   "1",
+   null
+  ],
+  [
+   "0",
+   null
+  ],
+  [
+   "3.49",
+   3.49
+  ],
+  [
+   "",
+   null
+  ]
+ ],
+ "clean_recipe": [
+  {
+   "raw": {
+    "name": "grandma's chicken stew",
+    "servings": "4",
+    "minutes": 45,
+    "ingredients": [
+     {
+      "item": "chicken thighs",
+      "amount": "2 lb",
+      "staple": false
+     },
+     {
+      "item": "salt",
+      "amount": "",
+      "staple": true
+     },
+     {
+      "item": "carrots",
+      "amount": "3",
+      "staple": false
+     },
+     {
+      "item": "olive oil",
+      "amount": "2 tbsp",
+      "staple": true
+     },
+     {
+      "item": "Carrot",
+      "amount": "1",
+      "staple": false
+     },
+     "yellow onion",
+     {
+      "item": "  ",
+      "amount": "1"
+     }
+    ],
+    "steps": [
+     "Brown the chicken.",
+     "",
+     "Simmer   40 minutes."
+    ]
+   },
+   "expect": {
+    "name": "Grandma's chicken stew",
+    "servings": 4,
+    "minutes": 45,
+    "ingredients": [
+     {
+      "label": "Chicken thighs",
+      "amount": "2 lb",
+      "essential": true,
+      "keywords": [
+       "chicken thigh"
+      ]
+     },
+     {
+      "label": "Carrots",
+      "amount": "3",
+      "essential": true,
+      "keywords": [
+       "carrot"
+      ]
+     },
+     {
+      "label": "Olive oil",
+      "amount": "2 tbsp",
+      "essential": false,
+      "keywords": [
+       "olive oil"
+      ]
+     },
+     {
+      "label": "Yellow onion",
+      "amount": "",
+      "essential": true,
+      "keywords": [
+       "yellow onion"
+      ]
+     }
+    ],
+    "steps": [
+     "Brown the chicken.",
+     "Simmer 40 minutes."
+    ]
+   }
+  },
+  {
+   "raw": {
+    "name": "",
+    "ingredients": [],
+    "steps": []
+   },
+   "expect": null
+  },
+  {
+   "raw": {
+    "name": "Water",
+    "ingredients": [
+     "water",
+     "salt"
+    ]
+   },
+   "expect": null
+  },
+  {
+   "raw": {
+    "ingredients": [
+     {
+      "item": "rice"
+     }
+    ],
+    "servings": "lots",
+    "minutes": 9999
+   },
+   "expect": {
+    "name": "Your recipe",
+    "servings": null,
+    "minutes": null,
+    "ingredients": [
+     {
+      "label": "Rice",
+      "amount": "",
+      "essential": true,
+      "keywords": [
+       "rice"
+      ]
+     }
+    ],
+    "steps": []
+   }
+  }
+ ],
+ "rank": {
+  "inventory": [
+   {
+    "name": "Large Eggs",
+    "quantity": 12
+   },
+   {
+    "name": "Baby Spinach",
+    "quantity": 1
+   },
+   {
+    "name": "Chicken Breast Family Pack",
+    "quantity": 0
+   },
+   {
+    "name": "Jasmine Rice",
+    "quantity": 2
+   },
+   {
+    "name": "Goya Black Beans",
+    "quantity": 3
+   },
+   {
+    "name": "Mission Flour Tortillas",
+    "quantity": 1
+   },
+   {
+    "name": "Chicken Noodle Soup",
+    "quantity": 4
+   },
+   {
+    "name": "Onion Powder",
+    "quantity": 1
+   },
+   {
+    "name": "Oven Roasted Turkey",
+    "quantity": 2
+   },
+   {
+    "name": "Ground Cinnamon",
+    "quantity": 1
+   }
+  ],
+  "deals": [
+   {
+    "store": "C-Town",
+    "name": "Boneless Chicken Breast",
+    "price": "$1.99/lb"
+   },
+   {
+    "store": "ShopRite",
+    "name": "Chicken Breast Value Pack",
+    "price": "$2.49"
+   },
+   {
+    "store": "ShopRite",
+    "name": "Shredded Cheddar Cheese",
+    "price": "2/$5"
+   },
+   {
+    "store": "Key Food",
+    "name": "Cheddar Cheese Crackers",
+    "price": "$1.00"
+   },
+   {
+    "store": "C-Town",
+    "name": "Salsa",
+    "price": "1"
+   }
+  ],
+  "saved_rows": [
+   {
+    "recipe_id": "r1",
+    "workspace_id": "w1",
+    "name": "Bean and egg tacos",
+    "servings": "2",
+    "minutes": "15",
+    "ingredients_json": "[{\"label\":\"Black beans\",\"amount\":\"1 can\",\"essential\":true,\"keywords\":[\"black bean\"]},{\"label\":\"Eggs\",\"amount\":\"4\",\"essential\":true,\"keywords\":[\"egg\"]},{\"label\":\"Tortillas\",\"amount\":\"\",\"essential\":true,\"keywords\":[\"tortilla\"]}]",
+    "steps_json": "[\"Scramble the eggs.\",\"Fill the tortillas.\"]",
+    "source": "photo",
+    "added_by": "",
+    "created": "2026-12-04"
+   },
+   {
+    "recipe_id": "r0",
+    "workspace_id": "w2",
+    "name": "Someone else's",
+    "ingredients_json": "[{\"label\":\"Rice\"}]"
+   },
+   {
+    "recipe_id": "rx",
+    "workspace_id": "w1",
+    "name": "Broken",
+    "ingredients_json": "not json"
+   }
+  ],
+  "expect": [
+   {
+    "id": "saved_r1",
+    "ready": true,
+    "have": 3,
+    "need": 3,
+    "missing": [],
+    "deals": {}
+   },
+   {
+    "id": "egg_scramble",
+    "ready": true,
+    "have": 1,
+    "need": 1,
+    "missing": [],
+    "deals": {
+     "Cheese": "2/$5 at ShopRite"
+    }
+   },
+   {
+    "id": "bean_bowl",
+    "ready": true,
+    "have": 2,
+    "need": 2,
+    "missing": [],
+    "deals": {
+     "Cheese": "2/$5 at ShopRite"
+    }
+   },
+   {
+    "id": "bean_tacos",
+    "ready": true,
+    "have": 2,
+    "need": 2,
+    "missing": [],
+    "deals": {
+     "Cheese": "2/$5 at ShopRite"
+    }
+   },
+   {
+    "id": "chicken_rice_broccoli",
+    "ready": false,
+    "have": 1,
+    "need": 2,
+    "missing": [
+     "Chicken breast"
+    ],
+    "deals": {
+     "Chicken breast": "$1.99/lb at C-Town"
+    }
+   },
+   {
+    "id": "beef_stirfry",
+    "ready": false,
+    "have": 1,
+    "need": 2,
+    "missing": [
+     "Lean beef"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "tuna_wrap",
+    "ready": false,
+    "have": 1,
+    "need": 2,
+    "missing": [
+     "Tuna"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "egg_muffins",
+    "ready": false,
+    "have": 1,
+    "need": 2,
+    "missing": [
+     "Turkey sausage"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "tofu_stirfry",
+    "ready": false,
+    "have": 1,
+    "need": 2,
+    "missing": [
+     "Firm tofu"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "chickpea_wrap",
+    "ready": false,
+    "have": 1,
+    "need": 2,
+    "missing": [
+     "Chickpeas"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "chicken_fajitas",
+    "ready": false,
+    "have": 1,
+    "need": 3,
+    "missing": [
+     "Chicken breast",
+     "Peppers"
+    ],
+    "deals": {
+     "Chicken breast": "$1.99/lb at C-Town"
+    }
+   },
+   {
+    "id": "turkey_chili",
+    "ready": false,
+    "have": 1,
+    "need": 3,
+    "missing": [
+     "Ground turkey",
+     "Tomatoes"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "salmon_sweet_potato",
+    "ready": false,
+    "have": 0,
+    "need": 2,
+    "missing": [
+     "Salmon",
+     "Sweet potato"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "shrimp_pasta",
+    "ready": false,
+    "have": 0,
+    "need": 2,
+    "missing": [
+     "Shrimp",
+     "Pasta"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "protein_shake",
+    "ready": false,
+    "have": 0,
+    "need": 2,
+    "missing": [
+     "Protein powder",
+     "Milk"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "lentil_soup",
+    "ready": false,
+    "have": 0,
+    "need": 2,
+    "missing": [
+     "Lentils",
+     "Chicken"
+    ],
+    "deals": {
+     "Chicken": "$1.99/lb at C-Town"
+    }
+   },
+   {
+    "id": "overnight_oats",
+    "ready": false,
+    "have": 0,
+    "need": 2,
+    "missing": [
+     "Oats",
+     "Milk"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "yogurt_parfait",
+    "ready": false,
+    "have": 0,
+    "need": 2,
+    "missing": [
+     "Greek yogurt",
+     "Berries"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "tuna_melt",
+    "ready": false,
+    "have": 0,
+    "need": 2,
+    "missing": [
+     "Tuna",
+     "Bread"
+    ],
+    "deals": {
+     "Cheese": "2/$5 at ShopRite"
+    }
+   },
+   {
+    "id": "chicken_noodle_soup",
+    "ready": false,
+    "have": 0,
+    "need": 3,
+    "missing": [
+     "Chicken",
+     "Noodles",
+     "Chicken broth"
+    ],
+    "deals": {
+     "Chicken": "$1.99/lb at C-Town"
+    }
+   },
+   {
+    "id": "cottage_bowl",
+    "ready": false,
+    "have": 0,
+    "need": 1,
+    "missing": [
+     "Cottage cheese"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "veggie_burger",
+    "ready": false,
+    "have": 0,
+    "need": 2,
+    "missing": [
+     "Veggie burger",
+     "Sweet potato"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "tofu_scramble",
+    "ready": false,
+    "have": 0,
+    "need": 1,
+    "missing": [
+     "Firm tofu"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "lentil_curry",
+    "ready": false,
+    "have": 0,
+    "need": 3,
+    "missing": [
+     "Lentils",
+     "Chickpeas",
+     "Tomatoes"
+    ],
+    "deals": {}
+   },
+   {
+    "id": "pasta_pantry_sauce",
+    "ready": false,
+    "have": 0,
+    "need": 2,
+    "missing": [
+     "Pasta",
+     "Tomatoes"
+    ],
+    "deals": {
+     "Parmesan": "2/$5 at ShopRite"
+    }
+   },
+   {
+    "id": "pb_oats",
+    "ready": false,
+    "have": 0,
+    "need": 2,
+    "missing": [
+     "Oats",
+     "Peanut butter"
+    ],
+    "deals": {}
+   }
+  ]
+ },
+ "pantry_food": [
+  [
+   "Produce",
+   true
+  ],
+  [
+   "dairy & eggs",
+   true
+  ],
+  [
+   " Meat & Seafood ",
+   true
+  ],
+  [
+   "Cleaning",
+   false
+  ],
+  [
+   "Other",
+   false
+  ],
+  [
+   "General",
+   false
+  ],
+  [
+   "",
+   false
+  ]
+ ],
+ "live_deals": {
+  "today": "2026-12-04",
+  "deals": [
+   {
+    "name": "a",
+    "until": "2026-12-03"
+   },
+   {
+    "name": "b",
+    "validTo": "2026-12-04"
+   },
+   {
+    "name": "c",
+    "valid_to": "2026-12-10T00:00:00Z"
+   },
+   {
+    "name": "d"
+   }
+  ],
+  "expect": [
+   "b",
+   "c",
+   "d"
+  ]
+ }
+}

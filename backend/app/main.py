@@ -1,6 +1,7 @@
 import asyncio
 import imaplib
 import json
+import logging
 import os
 import re
 import time
@@ -17,7 +18,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import locator, grocery_list, pantry_view, pantry_list
+from . import locator, grocery_list, pantry_view, pantry_list, food, meals, ai
 from .adapters import email_imap
 from . import cache, rescan, push
 from .adapters import registry as adapter_registry
@@ -437,6 +438,180 @@ async def pantry_list_email(body: ListSaid, request: Request) -> Response:
                        "htmlBody": pantry_list.list_html(lst)})
     return _text("Emailed %s (%d to get) to %s." % (lst["name"], len(left),
                                                    pantry_list._names([r["label"] for r in who])))
+
+
+# ── Cooking from the pantry, for P³ ───────────────────────────────────
+# The same meal rules as Power Tracker and Pantry Portal (meals.py, made
+# from their JS): built-in and saved recipes ranked by what's in the
+# pantry, the cheapest live deal for what's missing, the foods people
+# don't eat (from Power Tracker), and recipes read from a photo, a text or
+# a dish's name (Gemini first, Groq as backup). Only byerway itself may
+# use these, like the list endpoints.
+class FoodItems(BaseModel):
+    items: list = []
+    list: str = ""
+
+
+class FoodRead(BaseModel):
+    image_b64: str = ""
+    mime: str = "image/jpeg"
+    text: str = ""
+    dish: str = ""
+
+
+class FoodSave(BaseModel):
+    recipe: dict = {}
+    source: str = "P³"
+    added_by: str = ""
+
+
+log = logging.getLogger(__name__)
+FOOD_RULES_KEEP_S = 600
+FOOD_IMAGE_MOST = 8 * 1024 * 1024
+_food_rules_cache: dict = {"at": 0.0, "avoid": []}
+
+
+async def _food_rules() -> list[str]:
+    """Foods people don't eat, from each Power Tracker Hub that gets reminders
+    here (its Settings: dietLevel and avoid). Everyone's together: an idea
+    for the house leaves out what anyone avoids. Kept 10 minutes."""
+    import httpx
+    if time.time() - _food_rules_cache["at"] < FOOD_RULES_KEEP_S:
+        return _food_rules_cache["avoid"]
+    avoid: list[str] = []
+    hubs = sorted({s["hub_url"] for s in push._subs("power") if s.get("hub_url")})
+    async with httpx.AsyncClient(timeout=30, follow_redirects=True) as c:
+        for hub in hubs:
+            try:
+                avoid += meals.avoid_list(push._settings(push._rows(await push._read(c, hub, "Settings"))))
+            except Exception as e:  # one Hub being down shouldn't stop the ideas
+                log.warning("food: reading a Hub's food rules failed: %r", e)
+    _food_rules_cache.update(at=time.time(), avoid=list(dict.fromkeys(avoid)))
+    return _food_rules_cache["avoid"]
+
+
+async def _food_data() -> tuple[list, list, list, list]:
+    """(food in stock, live priced food deals, saved recipes, food rules)."""
+    products, inventory, deal_rows = await asyncio.gather(
+        _pantry_rows("Products"), _pantry_rows("Inventory"), _live_deals())
+    try:
+        recipe_rows = await _pantry_rows(meals.RECIPES_TAB)
+    except Exception:  # no Recipes tab yet (the pantry script update adds it)
+        recipe_rows = []
+    stock = food.stock(products, inventory)
+    deals = []
+    for d in food.live_food_deals(deal_rows, datetime.now().date().isoformat()):
+        it = food._deal(d)
+        if it["price"]:
+            deals.append(it)
+    return stock, deals, meals.saved_recipes(recipe_rows), await _food_rules()
+
+
+def _food_meal(r: dict, avoid: list[str]) -> dict:
+    """A ranked recipe, as P³ reads it."""
+    fit = meals.recipe_fit(r, avoid)
+    return {
+        "id": r["id"], "name": r["name"], "minutes": r.get("minutes"), "protein": r.get("protein"),
+        "calories": r.get("calories"), "servings": r.get("servings"), "saved": bool(r.get("saved")),
+        "ready": r["ready"], "have": r["have_essential"], "need": r["need_essential"],
+        "parts": [{"label": p["label"], "amount": p.get("amount") or "", "essential": bool(p.get("essential")),
+                   "have": [h["name"] for h in p["have"][:2]],
+                   "deal": {k: p["deal"][k] for k in ("store", "name", "price", "per") if p["deal"].get(k)} if p["deal"] else None,
+                   "leave_out": p["label"] in fit["leave_out"]}
+                  for p in r["parts"]],
+        "steps": list(r.get("steps") or []),
+    }
+
+
+@app.get("/api/food/ideas")
+async def food_ideas(request: Request, n: int = Query(3, ge=1, le=10)) -> dict:
+    """What to cook: built-in and saved recipes, ranked by the pantry, that
+    follow everyone's food rules. The same list Power Tracker and Pantry
+    Portal show."""
+    _local_only(request)
+    stock, deals, saved, avoid = await _food_data()
+    ranked = meals.rank_recipes(meals.allowed_recipes(meals.RECIPES + saved, avoid), stock, deals)
+    return {"ideas": [_food_meal(r, avoid) for r in ranked[:n]], "count": len(ranked),
+            "rules": meals.avoid_labels(avoid), "in_stock": len(stock), "saved": len(saved)}
+
+
+@app.post("/api/food/read")
+async def food_read(body: FoodRead, request: Request) -> dict:
+    """A recipe from a photo (image_b64), a pasted text, or a dish's name,
+    and what you have and need for it."""
+    import base64
+    _local_only(request)
+    image = None
+    if body.image_b64:
+        try:
+            image = base64.b64decode(body.image_b64, validate=False)
+        except ValueError:
+            raise HTTPException(400, "That picture couldn't be read.")
+        if len(image) > FOOD_IMAGE_MOST:
+            raise HTTPException(413, "That picture is too big (8 MB at most).")
+        prompt = meals.read_prompt()
+    elif body.text.strip():
+        prompt = meals.read_prompt() + "\n\nThe recipe:\n" + body.text.strip()[:12000]
+    elif body.dish.strip():
+        prompt = meals.dish_prompt(body.dish.strip())
+    else:
+        raise HTTPException(400, "Send a picture, a recipe's text, or a dish's name.")
+    mime = body.mime if re.fullmatch(r"image/(?:jpeg|png|webp|gif|heic|heif)", body.mime or "") else "image/jpeg"
+    try:
+        raw, model = await ai.ask_json(prompt, image, mime)
+    except ai.AIError as e:
+        raise HTTPException(502, "Couldn't read the recipe: %s" % e)
+    recipe = meals.clean_recipe(raw)
+    if not recipe:
+        return {"recipe": None, "model": model}
+    stock, deals, _saved, avoid = await _food_data()
+    ranked = meals.rank_recipes([dict(recipe, id="read")], stock, deals)[0]
+    fit = meals.recipe_fit(recipe, avoid)
+    return {"recipe": recipe, "model": model, "plan": _food_meal(ranked, avoid),
+            "conflicts": meals.avoid_labels(fit["conflicts"])}
+
+
+@app.post("/api/food/save", response_class=Response)
+async def food_save(body: FoodSave, request: Request) -> Response:
+    """Saves a recipe (as /read gives it) to the pantry's Recipes tab, so it
+    shows up in the ideas in every app."""
+    _local_only(request)
+    r = meals.saved_recipe(meals.recipe_row(body.recipe, rid="check")) if body.recipe.get("name") else None
+    if not r:
+        return _text("There's no recipe to save.")
+    recipe = {"name": r["name"], "servings": r["servings"], "minutes": r["minutes"],
+              "ingredients": r["ingredients"], "steps": r["steps"]}
+    row = meals.recipe_row(recipe, rescan.load_config().get("workspace_id") or "", body.source[:20] or "P³",
+                           body.added_by[:40])
+    got = await _sheet_post({"action": "upsert_recipe", "recipe": row})
+    if not (isinstance(got, dict) and got.get("recipe_id")):
+        return _text("Your pantry script needs its update before recipes can be saved (paste the new one).")
+    return _text("Saved “%s” to your recipes. It'll show up in meal ideas in P³, Pantry Portal and Power Tracker." % r["name"])
+
+
+@app.post("/api/food/add", response_class=Response)
+async def food_add(body: FoodItems, request: Request) -> Response:
+    """Puts list items ({name, qty, notes, store, price}) on a grocery list:
+    the one named, or the usual one."""
+    _local_only(request)
+    items = []
+    for it in body.items[:food.MOST_ITEMS]:
+        if not isinstance(it, dict) or not str(it.get("name") or "").strip():
+            continue
+        clean = {"name": str(it["name"]).strip()[:80], "qty": max(1, min(99, pantry_list._int(it.get("qty")) or 1))}
+        for f in ("notes", "store", "price"):
+            if str(it.get(f) or "").strip():
+                clean[f] = str(it[f]).strip()[:60]
+        items.append(clean)
+    if not items:
+        return _text("Nothing to add.")
+    name = re.sub(r"\s+list$", "", body.list.strip()[:60], flags=re.I)
+    said = "add to the %s list" % name if name else "add to the list"
+
+    def change(lst):
+        done = pantry_list.add_items(lst, items)
+        return pantry_list.added_text(lst, done), True
+    return _text(await _change_list(said, change))
 
 
 @app.get("/api/img/{key}")

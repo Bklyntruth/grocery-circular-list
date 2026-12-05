@@ -1,0 +1,1590 @@
+{
+ "note": "Made by portal-hub/scripts/export-meals.mjs. Do not edit: change the JS files and export again.",
+ "recipes": [
+  {
+   "id": "chicken_rice_broccoli",
+   "name": "Chicken, Rice & Broccoli Bowl",
+   "protein": 45,
+   "calories": 560,
+   "minutes": 30,
+   "ingredients": [
+    {
+     "label": "Chicken breast",
+     "keywords": [
+      "chicken breast",
+      "chicken tender"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Rice",
+     "keywords": [
+      "rice"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Broccoli",
+     "keywords": [
+      "broccoli"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Cook the rice.",
+    "Season the chicken and cook it in a hot pan, 6 to 7 minutes a side.",
+    "Steam or microwave the broccoli.",
+    "Slice the chicken and serve over the rice."
+   ]
+  },
+  {
+   "id": "turkey_chili",
+   "name": "Turkey & Bean Chili",
+   "protein": 38,
+   "calories": 480,
+   "minutes": 40,
+   "ingredients": [
+    {
+     "label": "Ground turkey",
+     "keywords": [
+      "ground turkey"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Beans",
+     "keywords": [
+      "beans",
+      "black bean",
+      "kidney bean"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Tomatoes",
+     "keywords": [
+      "tomato",
+      "crushed tomato",
+      "diced tomato"
+     ],
+     "essential": true
+    }
+   ],
+   "steps": [
+    "Brown the turkey in a pot.",
+    "Add chili powder and cumin, stir 1 minute.",
+    "Add the tomatoes and drained beans.",
+    "Simmer 25 minutes."
+   ]
+  },
+  {
+   "id": "egg_scramble",
+   "name": "Veggie Egg Scramble",
+   "protein": 28,
+   "calories": 380,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "label": "Eggs",
+     "keywords": [
+      "eggs",
+      "egg"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Spinach",
+     "keywords": [
+      "spinach"
+     ],
+     "essential": false
+    },
+    {
+     "label": "Cheese",
+     "keywords": [
+      "cheese",
+      "cheddar"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Whisk the eggs with a pinch of salt.",
+    "Wilt the spinach in a buttered pan.",
+    "Add the eggs and stir gently until just set.",
+    "Top with cheese."
+   ]
+  },
+  {
+   "id": "yogurt_parfait",
+   "name": "Greek Yogurt Berry Parfait",
+   "protein": 30,
+   "calories": 350,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "label": "Greek yogurt",
+     "keywords": [
+      "greek yogurt"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Berries",
+     "keywords": [
+      "berries",
+      "blueberry",
+      "strawberry"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Granola or oats",
+     "keywords": [
+      "granola",
+      "oats"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Spoon yogurt into a bowl or glass.",
+    "Add a layer of berries.",
+    "Repeat, then top with granola."
+   ]
+  },
+  {
+   "id": "overnight_oats",
+   "name": "Protein Overnight Oats",
+   "protein": 32,
+   "calories": 450,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "label": "Oats",
+     "keywords": [
+      "oats",
+      "oatmeal"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Milk",
+     "keywords": [
+      "milk"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Greek yogurt",
+     "keywords": [
+      "greek yogurt"
+     ],
+     "essential": false
+    },
+    {
+     "label": "Banana",
+     "keywords": [
+      "banana"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Stir oats, milk and yogurt together in a jar.",
+    "Refrigerate overnight.",
+    "Top with sliced banana in the morning."
+   ]
+  },
+  {
+   "id": "salmon_sweet_potato",
+   "name": "Salmon & Sweet Potato",
+   "protein": 40,
+   "calories": 590,
+   "minutes": 30,
+   "ingredients": [
+    {
+     "label": "Salmon",
+     "keywords": [
+      "salmon"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Sweet potato",
+     "keywords": [
+      "sweet potato"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Green veg",
+     "keywords": [
+      "broccoli",
+      "green bean",
+      "asparagus",
+      "spinach"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Roast cubed sweet potato at 425°F for 25 minutes.",
+    "Add the salmon to the pan for the last 12 minutes.",
+    "Steam the greens and serve together."
+   ]
+  },
+  {
+   "id": "tuna_wrap",
+   "name": "Tuna Salad Wrap",
+   "protein": 35,
+   "calories": 420,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "label": "Tuna",
+     "keywords": [
+      "tuna"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Tortillas",
+     "keywords": [
+      "tortilla",
+      "wrap"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Greek yogurt or mayo",
+     "keywords": [
+      "greek yogurt",
+      "mayo",
+      "mayonnaise"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Drain the tuna.",
+    "Mix it with yogurt or mayo, salt and pepper.",
+    "Spread on a tortilla and roll it up."
+   ]
+  },
+  {
+   "id": "cottage_bowl",
+   "name": "Cottage Cheese Fruit Bowl",
+   "protein": 28,
+   "calories": 300,
+   "minutes": 3,
+   "ingredients": [
+    {
+     "label": "Cottage cheese",
+     "keywords": [
+      "cottage cheese"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Fruit",
+     "keywords": [
+      "pineapple",
+      "peach",
+      "berries",
+      "banana"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Spoon cottage cheese into a bowl.",
+    "Top with the fruit."
+   ]
+  },
+  {
+   "id": "chicken_fajitas",
+   "name": "Chicken Fajitas",
+   "protein": 42,
+   "calories": 520,
+   "minutes": 25,
+   "ingredients": [
+    {
+     "label": "Chicken breast",
+     "keywords": [
+      "chicken breast",
+      "chicken thigh"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Peppers",
+     "keywords": [
+      "pepper",
+      "bell pepper"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Tortillas",
+     "keywords": [
+      "tortilla"
+     ],
+     "essential": true
+    }
+   ],
+   "steps": [
+    "Slice the chicken and peppers into strips.",
+    "Toss with fajita seasoning.",
+    "Cook in a hot pan until the chicken is done, about 8 minutes.",
+    "Serve in warm tortillas."
+   ]
+  },
+  {
+   "id": "beef_stirfry",
+   "name": "Lean Beef Stir-Fry",
+   "protein": 40,
+   "calories": 540,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "label": "Lean beef",
+     "keywords": [
+      "sirloin",
+      "flank steak",
+      "ground beef",
+      "beef"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Rice",
+     "keywords": [
+      "rice"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Stir-fry veg",
+     "keywords": [
+      "broccoli",
+      "pepper",
+      "snap pea",
+      "stir fry"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Cook the rice.",
+    "Slice the beef thin and sear it in a hot pan, 2 minutes.",
+    "Add the vegetables and stir-fry 4 minutes.",
+    "Add soy sauce and serve over the rice."
+   ]
+  },
+  {
+   "id": "shrimp_pasta",
+   "name": "Garlic Shrimp Pasta",
+   "protein": 36,
+   "calories": 560,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "label": "Shrimp",
+     "keywords": [
+      "shrimp"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Pasta",
+     "keywords": [
+      "pasta",
+      "spaghetti",
+      "penne"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Spinach",
+     "keywords": [
+      "spinach"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Boil the pasta.",
+    "Cook garlic in olive oil 1 minute, add the shrimp, 3 minutes.",
+    "Stir in the spinach until it wilts.",
+    "Toss with the pasta."
+   ]
+  },
+  {
+   "id": "protein_shake",
+   "name": "Banana Protein Shake",
+   "protein": 35,
+   "calories": 380,
+   "minutes": 3,
+   "ingredients": [
+    {
+     "label": "Protein powder",
+     "keywords": [
+      "protein powder",
+      "whey"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Milk",
+     "keywords": [
+      "milk"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Banana",
+     "keywords": [
+      "banana"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Blend everything with a handful of ice."
+   ]
+  },
+  {
+   "id": "egg_muffins",
+   "name": "Egg & Turkey Sausage Muffins",
+   "protein": 30,
+   "calories": 360,
+   "minutes": 25,
+   "ingredients": [
+    {
+     "label": "Eggs",
+     "keywords": [
+      "eggs",
+      "egg"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Turkey sausage",
+     "keywords": [
+      "turkey sausage",
+      "chicken sausage"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Peppers",
+     "keywords": [
+      "pepper",
+      "spinach"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Brown and crumble the sausage.",
+    "Whisk the eggs and stir in the sausage and chopped vegetables.",
+    "Pour into a greased muffin tin.",
+    "Bake at 375°F for 18 to 20 minutes."
+   ]
+  },
+  {
+   "id": "lentil_soup",
+   "name": "Lentil & Chicken Soup",
+   "protein": 34,
+   "calories": 430,
+   "minutes": 35,
+   "ingredients": [
+    {
+     "label": "Lentils",
+     "keywords": [
+      "lentil"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Chicken",
+     "keywords": [
+      "chicken breast",
+      "chicken thigh",
+      "rotisserie chicken"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Carrots",
+     "keywords": [
+      "carrot"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Soften chopped carrots and onion in a pot.",
+    "Add rinsed lentils and 6 cups of broth or water.",
+    "Simmer 20 minutes.",
+    "Stir in the shredded chicken and heat through."
+   ]
+  },
+  {
+   "id": "tofu_stirfry",
+   "name": "Tofu & Veggie Stir-Fry",
+   "protein": 30,
+   "calories": 500,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "label": "Firm tofu",
+     "keywords": [
+      "tofu"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Rice",
+     "keywords": [
+      "rice"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Stir-fry veg",
+     "keywords": [
+      "broccoli",
+      "pepper",
+      "snap pea",
+      "stir fry"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Cook the rice.",
+    "Press and cube the tofu, then brown it in a hot pan.",
+    "Add the vegetables and stir-fry 4 minutes.",
+    "Add soy sauce and serve over the rice."
+   ]
+  },
+  {
+   "id": "tofu_scramble",
+   "name": "Tofu Veggie Scramble",
+   "protein": 26,
+   "calories": 350,
+   "minutes": 12,
+   "ingredients": [
+    {
+     "label": "Firm tofu",
+     "keywords": [
+      "tofu"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Spinach",
+     "keywords": [
+      "spinach"
+     ],
+     "essential": false
+    },
+    {
+     "label": "Peppers",
+     "keywords": [
+      "pepper",
+      "onion"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Crumble the tofu.",
+    "Soften the vegetables in a pan.",
+    "Add the tofu with a pinch of turmeric and salt, 5 minutes."
+   ]
+  },
+  {
+   "id": "lentil_curry",
+   "name": "Red Lentil & Chickpea Curry",
+   "protein": 26,
+   "calories": 520,
+   "minutes": 30,
+   "ingredients": [
+    {
+     "label": "Lentils",
+     "keywords": [
+      "lentil"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Chickpeas",
+     "keywords": [
+      "chickpea",
+      "garbanzo"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Tomatoes",
+     "keywords": [
+      "tomato",
+      "crushed tomato",
+      "diced tomato"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Rice",
+     "keywords": [
+      "rice"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Cook onion, garlic and curry powder 2 minutes.",
+    "Add lentils, tomatoes and 3 cups of water.",
+    "Simmer 20 minutes, then stir in the chickpeas.",
+    "Serve over rice."
+   ]
+  },
+  {
+   "id": "bean_bowl",
+   "name": "Black Bean & Veggie Burrito Bowl",
+   "protein": 24,
+   "calories": 560,
+   "minutes": 15,
+   "ingredients": [
+    {
+     "label": "Black beans",
+     "keywords": [
+      "black bean",
+      "beans"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Rice",
+     "keywords": [
+      "rice"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Corn or peppers",
+     "keywords": [
+      "corn",
+      "pepper"
+     ],
+     "essential": false
+    },
+    {
+     "label": "Cheese",
+     "keywords": [
+      "cheese",
+      "cheddar"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Cook the rice.",
+    "Warm the beans with the corn or peppers.",
+    "Layer rice and beans in a bowl.",
+    "Top with salsa and cheese."
+   ]
+  },
+  {
+   "id": "veggie_burger",
+   "name": "Plant-Based Burger & Sweet Potato Fries",
+   "protein": 28,
+   "calories": 590,
+   "minutes": 25,
+   "ingredients": [
+    {
+     "label": "Veggie burger",
+     "keywords": [
+      "veggie burger",
+      "plant-based burger",
+      "plant based burger",
+      "morningstar",
+      "worthington",
+      "gardein"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Sweet potato",
+     "keywords": [
+      "sweet potato"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Bun",
+     "keywords": [
+      "bun",
+      "roll"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Cut the sweet potato into fries and bake at 425°F for 20 minutes.",
+    "Cook the burger as the box says.",
+    "Serve on a bun."
+   ]
+  },
+  {
+   "id": "chickpea_wrap",
+   "name": "Smashed Chickpea Salad Wrap",
+   "protein": 20,
+   "calories": 430,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "label": "Chickpeas",
+     "keywords": [
+      "chickpea",
+      "garbanzo"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Tortillas",
+     "keywords": [
+      "tortilla",
+      "wrap"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Hummus",
+     "keywords": [
+      "hummus"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Drain the chickpeas and mash them with a fork.",
+    "Mix in lemon, salt and a spoon of hummus.",
+    "Spread on a tortilla and roll it up."
+   ]
+  },
+  {
+   "id": "pasta_pantry_sauce",
+   "name": "Pasta with Pantry Tomato Sauce",
+   "protein": 18,
+   "calories": 520,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "label": "Pasta",
+     "keywords": [
+      "pasta",
+      "spaghetti",
+      "penne"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Tomatoes",
+     "keywords": [
+      "crushed tomato",
+      "diced tomato",
+      "tomato sauce",
+      "tomato"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Garlic",
+     "keywords": [
+      "garlic"
+     ],
+     "essential": false
+    },
+    {
+     "label": "Onion",
+     "keywords": [
+      "onion"
+     ],
+     "essential": false
+    },
+    {
+     "label": "Parmesan",
+     "keywords": [
+      "parmesan",
+      "cheese"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Boil the pasta.",
+    "Cook garlic and onion in olive oil 3 minutes.",
+    "Add the tomatoes and simmer 10 minutes.",
+    "Toss with the pasta and top with cheese."
+   ]
+  },
+  {
+   "id": "tuna_melt",
+   "name": "Tuna Melt",
+   "protein": 30,
+   "calories": 450,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "label": "Tuna",
+     "keywords": [
+      "tuna"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Bread",
+     "keywords": [
+      "bread"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Cheese",
+     "keywords": [
+      "cheese",
+      "cheddar"
+     ],
+     "essential": false
+    },
+    {
+     "label": "Mayo",
+     "keywords": [
+      "mayo",
+      "mayonnaise"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Mix the drained tuna with mayo.",
+    "Spread on bread and top with cheese.",
+    "Broil 3 to 4 minutes until bubbly."
+   ]
+  },
+  {
+   "id": "pb_oats",
+   "name": "Peanut Butter Oatmeal",
+   "protein": 16,
+   "calories": 420,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "label": "Oats",
+     "keywords": [
+      "oats",
+      "oatmeal"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Peanut butter",
+     "keywords": [
+      "peanut butter"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Banana",
+     "keywords": [
+      "banana"
+     ],
+     "essential": false
+    },
+    {
+     "label": "Milk",
+     "keywords": [
+      "milk"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Cook the oats with milk or water.",
+    "Stir in the peanut butter.",
+    "Top with sliced banana and cinnamon."
+   ]
+  },
+  {
+   "id": "chicken_noodle_soup",
+   "name": "Chicken Noodle Soup",
+   "protein": 30,
+   "calories": 380,
+   "minutes": 35,
+   "ingredients": [
+    {
+     "label": "Chicken",
+     "keywords": [
+      "chicken breast",
+      "chicken thigh",
+      "rotisserie chicken"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Noodles",
+     "keywords": [
+      "egg noodle",
+      "noodle",
+      "pasta"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Chicken broth",
+     "keywords": [
+      "chicken broth",
+      "chicken stock"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Carrots",
+     "keywords": [
+      "carrot"
+     ],
+     "essential": false
+    },
+    {
+     "label": "Celery",
+     "keywords": [
+      "celery"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Soften chopped onion, carrots and celery 5 minutes.",
+    "Add the broth and chicken and simmer 15 minutes.",
+    "Take out the chicken, shred it, and put it back.",
+    "Add the noodles and cook 8 minutes."
+   ]
+  },
+  {
+   "id": "bean_tacos",
+   "name": "Bean Tacos",
+   "protein": 18,
+   "calories": 480,
+   "minutes": 12,
+   "ingredients": [
+    {
+     "label": "Beans",
+     "keywords": [
+      "black bean",
+      "refried bean",
+      "pinto bean",
+      "beans"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Tortillas",
+     "keywords": [
+      "tortilla"
+     ],
+     "essential": true
+    },
+    {
+     "label": "Cheese",
+     "keywords": [
+      "cheese",
+      "cheddar"
+     ],
+     "essential": false
+    },
+    {
+     "label": "Salsa",
+     "keywords": [
+      "salsa"
+     ],
+     "essential": false
+    }
+   ],
+   "steps": [
+    "Warm the beans in a pan.",
+    "Heat the tortillas one at a time.",
+    "Fill with beans, cheese and salsa."
+   ]
+  }
+ ],
+ "words": {
+  "BASIC_WORDS": [
+   "salt",
+   "pepper",
+   "black",
+   "white",
+   "ground",
+   "and",
+   "kosher",
+   "sea",
+   "coarse",
+   "fine",
+   "table",
+   "cracked",
+   "iodized"
+  ],
+  "BRANDS": [
+   "chicken of the sea",
+   "bumble bee",
+   "green giant",
+   "birds eye",
+   "ocean spray",
+   "land o lakes",
+   "uncle ben",
+   "uncle bens",
+   "aunt jemima",
+   "laughing cow",
+   "blue diamond",
+   "honey maid",
+   "nature valley",
+   "olive garden",
+   "red lobster",
+   "orange crush",
+   "goya",
+   "la choy"
+  ],
+  "FOOD_SECTIONS": [
+   "food",
+   "pantry",
+   "produce",
+   "meat",
+   "seafood",
+   "dairy & eggs",
+   "dairy",
+   "eggs",
+   "beverages",
+   "snacks",
+   "frozen",
+   "bakery",
+   "deli",
+   "coffee & tea",
+   "spices",
+   "condiments",
+   "canned goods",
+   "grains",
+   "breakfast",
+   "baking",
+   "international",
+   "meat & seafood",
+   "bread",
+   "fruit",
+   "vegetables",
+   "drinks",
+   "pasta",
+   "sauces"
+  ],
+  "LOOSE": [
+   "organic",
+   "natural",
+   "plain",
+   "unsalted",
+   "salted",
+   "all",
+   "purpose",
+   "granulated",
+   "low",
+   "sodium",
+   "reduced",
+   "fat",
+   "free",
+   "nonfat",
+   "lowfat",
+   "light",
+   "canned",
+   "frozen",
+   "dried",
+   "unsweetened",
+   "whole",
+   "baby",
+   "extra"
+  ],
+  "LOOSER": [
+   "organic",
+   "natural",
+   "plain",
+   "unsalted",
+   "salted",
+   "all",
+   "purpose",
+   "granulated",
+   "low",
+   "sodium",
+   "reduced",
+   "fat",
+   "free",
+   "nonfat",
+   "lowfat",
+   "light",
+   "canned",
+   "frozen",
+   "dried",
+   "unsweetened",
+   "whole",
+   "baby",
+   "extra",
+   "ground",
+   "red",
+   "green",
+   "yellow",
+   "white",
+   "dark",
+   "brown",
+   "smoked",
+   "toasted",
+   "roasted"
+  ],
+  "MADE_WITH": [
+   "mix",
+   "flavor",
+   "flavored",
+   "flavour",
+   "seasoning",
+   "sauce",
+   "dressing",
+   "chip",
+   "bar",
+   "cracker",
+   "cookie",
+   "soup",
+   "candy",
+   "drink",
+   "juice",
+   "tea",
+   "cereal",
+   "snack",
+   "stack",
+   "broth",
+   "stock",
+   "bouillon",
+   "nugget",
+   "noodle",
+   "ramen",
+   "powder",
+   "extract",
+   "oil",
+   "vinegar",
+   "spread",
+   "butter",
+   "cake",
+   "pie",
+   "muffin",
+   "bread",
+   "pudding",
+   "yogurt",
+   "cream",
+   "jam",
+   "jelly",
+   "syrup",
+   "pizza",
+   "dip",
+   "salsa",
+   "gummy",
+   "gummies",
+   "pouch",
+   "food",
+   "bagel",
+   "pastry",
+   "waffle",
+   "pancake",
+   "crumble",
+   "nectar",
+   "soda",
+   "water",
+   "shampoo",
+   "soap",
+   "wash",
+   "lotion",
+   "scented",
+   "candle",
+   "freshener",
+   "spray",
+   "wipe",
+   "chew",
+   "treat",
+   "kibble",
+   "smoothie",
+   "shake",
+   "pilaf",
+   "blend",
+   "medley",
+   "kit",
+   "dinner",
+   "entree",
+   "helper",
+   "toast",
+   "loop",
+   "cluster",
+   "crumb",
+   "cocktail",
+   "lemonade",
+   "cider",
+   "stuffing",
+   "casserole",
+   "ale",
+   "beer",
+   "wine",
+   "liqueur",
+   "kombucha",
+   "brew",
+   "seltzer"
+  ],
+  "MEASURES": [
+   "cup",
+   "cups",
+   "tsp",
+   "tbsp",
+   "teaspoon",
+   "teaspoons",
+   "tablespoon",
+   "tablespoons",
+   "ml",
+   "l"
+  ],
+  "MEATS": [
+   "beef",
+   "brisket",
+   "chicken",
+   "pork",
+   "turkey",
+   "lamb",
+   "goat",
+   "veal",
+   "fish",
+   "salmon",
+   "shrimp",
+   "steak",
+   "sausage",
+   "ham",
+   "bacon",
+   "oxtail",
+   "wing",
+   "rib",
+   "chop",
+   "tilapia",
+   "cod",
+   "crab",
+   "duck",
+   "meatball",
+   "hotdog",
+   "frank",
+   "pepperoni",
+   "salami",
+   "jerky",
+   "sirloin",
+   "flank",
+   "tenderloin",
+   "drumstick",
+   "tuna",
+   "sardine",
+   "anchovy",
+   "lobster",
+   "scallop",
+   "clam",
+   "mussel",
+   "prawn"
+  ],
+  "NOT_SAID": [
+   "to",
+   "taste",
+   "for",
+   "serving",
+   "fresh",
+   "freshly",
+   "optional",
+   "a",
+   "pinch",
+   "of",
+   "dash",
+   "some",
+   "as",
+   "needed",
+   "more",
+   "little"
+  ],
+  "PREP": [
+   "fresh",
+   "freshly",
+   "chopped",
+   "diced",
+   "minced",
+   "sliced",
+   "grated",
+   "shredded",
+   "large",
+   "small",
+   "medium",
+   "boneless",
+   "skinless",
+   "ripe",
+   "raw",
+   "cooked",
+   "peeled",
+   "finely",
+   "thinly",
+   "roughly",
+   "to",
+   "taste",
+   "optional",
+   "for",
+   "serving",
+   "garnish",
+   "divided",
+   "softened",
+   "melted",
+   "packed",
+   "cup",
+   "cups",
+   "tbsp",
+   "tsp",
+   "tablespoon",
+   "tablespoons",
+   "teaspoon",
+   "teaspoons",
+   "lb",
+   "lbs",
+   "pound",
+   "pounds",
+   "oz",
+   "ounce",
+   "ounces",
+   "g",
+   "gram",
+   "grams",
+   "kg",
+   "ml",
+   "l",
+   "pinch",
+   "dash",
+   "clove",
+   "cloves",
+   "can",
+   "cans",
+   "jar",
+   "jars",
+   "package",
+   "packages",
+   "pkg",
+   "bunch",
+   "handful",
+   "piece",
+   "pieces",
+   "stick",
+   "sticks",
+   "slice",
+   "slices",
+   "of",
+   "a",
+   "an",
+   "the",
+   "some",
+   "about",
+   "plus",
+   "more",
+   "extra",
+   "virgin",
+   "room",
+   "temperature",
+   "halved",
+   "quartered",
+   "cubed",
+   "trimmed",
+   "rinsed",
+   "drained",
+   "beaten",
+   "whisked",
+   "at",
+   "into",
+   "cut",
+   "inch",
+   "and",
+   "additional",
+   "approximately",
+   "heaping",
+   "level",
+   "scant"
+  ],
+  "WATER_WORDS": [
+   "water",
+   "ice",
+   "hot",
+   "cold",
+   "warm",
+   "boiling",
+   "lukewarm",
+   "cube",
+   "cubes",
+   "tap",
+   "filtered"
+  ]
+ },
+ "avoid": {
+  "shellfish": {
+   "label": "Shellfish",
+   "words": "\\b(?:shrimp|prawn|crab|lobster|scallop|clam|mussel|oyster|crawfish|crayfish|langoustine|shellfish|scampi)(?:e?s)?\\b",
+   "except": []
+  },
+  "pork": {
+   "label": "Pork",
+   "words": "\\b(?:pork|bacon|ham|prosciutto|pancetta|chorizo|pepperoni|salami|lard|sausage|carnitas|hot dog|spare rib|baby back rib)(?:e?s)?\\b",
+   "except": [
+    "\\b(?:turkey|chicken|beef|(?:veggie|vegan|vegetarian|plant[- ]based|meatless|impossible|beyond|tofu|soy|black bean|bean))\\s+(?:bacon|ham|sausage|pepperoni|hot dog|chorizo)s?\\b"
+   ]
+  },
+  "unclean_fish": {
+   "label": "Fish without fins & scales",
+   "words": "\\b(?:catfish|eel|shark|swordfish|squid|calamari|octopus|monkfish|sturgeon|caviar)(?:e?s)?\\b",
+   "except": []
+  },
+  "beef": {
+   "label": "Beef",
+   "words": "\\b(?:beef|steak|sirloin|brisket|veal|burger|cheeseburger|hamburger|meatball|meat sauce|jerky|pastrami|corned beef)(?:e?s)?\\b",
+   "except": [
+    "\\b(?:turkey|chicken|salmon|(?:veggie|vegan|vegetarian|plant[- ]based|meatless|impossible|beyond|tofu|soy|black bean|bean))\\s+(?:burger|meatball|jerky)s?\\b",
+    "\\bturkey jerky\\b"
+   ]
+  },
+  "meat": {
+   "label": "All meat & poultry",
+   "words": "\\b(?:meat|chicken|turkey|beef|steak|sirloin|pork|bacon|ham|sausage|lamb|veal|duck|goat|meatball|burger|cheeseburger|hamburger|jerky|pepperoni|salami|rotisserie|brisket|prosciutto|chorizo|hot dog)(?:e?s)?\\b",
+   "except": [
+    "\\b(?:veggie|vegan|vegetarian|plant[- ]based|meatless|impossible|beyond|tofu|soy|black bean|bean)\\s+(?:\\w+\\s+)?(?:chicken|burger|sausage|bacon|meatball|meat|hot dog|turkey)s?\\b",
+    "\\bmeatless\\b"
+   ]
+  },
+  "fish": {
+   "label": "Fish",
+   "words": "\\b(?:fish|salmon|tuna|tilapia|cod|trout|halibut|sardine|anchovy|anchovies|mahi|snapper|haddock|pollock|flounder|catfish|swordfish|mackerel|herring|sushi|sashimi|poke)(?:e?s)?\\b",
+   "except": []
+  },
+  "dairy": {
+   "label": "Dairy",
+   "words": "\\b(?:milk|cheese|cheesy|yogurt|yoghurt|butter|cream|whey|casein|parmesan|mozzarella|cheddar|ghee|caesar|latte|cheeseburger)(?:e?s)?\\b",
+   "except": [
+    "\\b(?:almond|oat|soy|coconut|rice|cashew|plant[- ]based)\\s+milk\\s+(?:latte|cappuccino)s?\\b",
+    "\\b(?:almond|oat|soy|coconut|rice|cashew|plant[- ]based)\\s+(?:milk|yogurt|cream|cheese)s?\\b",
+    "\\b(?:peanut|almond|nut|cashew|sunflower|cocoa|apple)\\s+butter\\b",
+    "\\b(?:dairy[- ]free|vegan)\\s+\\w+",
+    "\\bcream of tartar\\b"
+   ]
+  },
+  "eggs": {
+   "label": "Eggs",
+   "words": "\\b(?:egg|omelet|omelette|frittata|quiche|mayo|mayonnaise)(?:e?s)?\\b",
+   "except": [
+    "\\begg[- ]free\\b",
+    "\\bvegan mayo\\b"
+   ]
+  },
+  "gluten": {
+   "label": "Gluten",
+   "words": "\\b(?:bread|toast|bagel|roll|bun|pasta|spaghetti|penne|noodle|wheat|flour|pita|wrap|couscous|barley|rye|cereal|pancake|waffle|muffin|pizza|cracker|granola|seitan|cookie|beer|sandwich|croissant|biscuit)(?:e?s)?\\b",
+   "except": [
+    "\\bgluten[- ]free\\s+\\w+",
+    "\\b(?:corn|rice)\\s+(?:tortilla|noodle|cracker|pasta|cake)s?\\b",
+    "\\brice paper\\b",
+    "\\blettuce wraps?\\b",
+    "\\b(?:root|ginger)\\s+beer\\b"
+   ]
+  },
+  "nuts": {
+   "label": "Peanuts & tree nuts",
+   "words": "\\b(?:peanut|almond|cashew|walnut|pecan|pistachio|hazelnut|macadamia|nut|praline|nutella|pesto)(?:e?s)?\\b",
+   "except": []
+  },
+  "soy": {
+   "label": "Soy",
+   "words": "\\b(?:soy|tofu|edamame|tempeh|miso|soybean|teriyaki)(?:e?s)?\\b",
+   "except": []
+  },
+  "alcohol": {
+   "label": "Alcohol",
+   "words": "\\b(?:beer|wine|vodka|rum|whiskey|whisky|bourbon|tequila|gin|sake|liqueur|cocktail|margarita|sangria|mimosa|hard seltzer)(?:e?s)?\\b",
+   "except": [
+    "\\b(?:root|ginger)\\s+beer\\b",
+    "\\bwine vinegar\\b",
+    "\\bnon[- ]?alcoholic\\s+\\w+"
+   ]
+  },
+  "caffeine": {
+   "label": "Caffeine",
+   "words": "\\b(?:coffee|espresso|latte|cappuccino|americano|mocha|tea|cola|energy drink|matcha|cold brew)(?:e?s)?\\b",
+   "except": [
+    "\\b(?:herbal|chamomile|peppermint|rooibos|hibiscus|ginger)\\s+tea\\b",
+    "\\bdecaf\\s+\\w+"
+   ]
+  }
+ },
+ "levels": {
+  "": [],
+  "pescatarian": [
+   "meat"
+  ],
+  "vegetarian": [
+   "meat",
+   "fish",
+   "shellfish",
+   "unclean_fish"
+  ],
+  "vegan": [
+   "meat",
+   "fish",
+   "shellfish",
+   "unclean_fish",
+   "dairy",
+   "eggs"
+  ]
+ },
+ "presets": {
+  "adventist": [
+   "shellfish",
+   "pork",
+   "unclean_fish",
+   "alcohol"
+  ],
+  "kosher": [
+   "shellfish",
+   "pork",
+   "unclean_fish"
+  ],
+  "halal": [
+   "pork",
+   "alcohol"
+  ],
+  "hindu": [
+   "beef"
+  ]
+ },
+ "prompts": {
+  "read": "Read the recipe in this picture or text (a recipe card, a cookbook page, a screenshot or a handwritten note).\nReturn ONLY a JSON object, no other text:\n{\"name\": \"the dish\", \"servings\": 4, \"minutes\": 45,\n \"ingredients\": [{\"item\": \"chicken thighs\", \"amount\": \"2 lb\", \"staple\": false}],\n \"steps\": [\"Brown the chicken.\", \"Add everything and simmer 40 minutes.\"]}\nRules:\n- item is what you would buy at a grocery store, in plain words, with no amount and no prep: \"yellow onion\", not \"1 onion, diced\".\n- amount is how much, as written (\"2 lb\", \"3 cloves\", \"1 cup\"), or \"\".\n- staple is true only for salt, pepper, water, cooking oil, and dried spices or herbs.\n- Keep the recipe's order. Steps are short sentences in your own words.\n- servings and minutes are numbers, or null when unknown.\n- If it is not a recipe, return {\"name\": \"\", \"ingredients\": [], \"steps\": []}.",
+  "shape": "Return ONLY a JSON object, no other text:\n{\"name\": \"the dish\", \"servings\": 4, \"minutes\": 45,\n \"ingredients\": [{\"item\": \"chicken thighs\", \"amount\": \"2 lb\", \"staple\": false}],\n \"steps\": [\"Brown the chicken.\", \"Add everything and simmer 40 minutes.\"]}\nRules:\n- item is what you would buy at a grocery store, in plain words, with no amount and no prep: \"yellow onion\", not \"1 onion, diced\".\n- amount is how much, as written (\"2 lb\", \"3 cloves\", \"1 cup\"), or \"\".\n- staple is true only for salt, pepper, water, cooking oil, and dried spices or herbs.\n- Keep the recipe's order. Steps are short sentences in your own words.\n- servings and minutes are numbers, or null when unknown.",
+  "dish_head": "Write a typical home-cooked recipe for this dish: "
+ },
+ "recipes_tab": "Recipes",
+ "recipe_columns": [
+  "recipe_id",
+  "workspace_id",
+  "name",
+  "servings",
+  "minutes",
+  "ingredients_json",
+  "steps_json",
+  "source",
+  "added_by",
+  "created"
+ ]
+}
