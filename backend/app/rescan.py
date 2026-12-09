@@ -2,7 +2,8 @@
 
 Pantry Portal on an iPad (no Tailscale) calls POST /api/rescan through a
 Tailscale Funnel path that exposes only this endpoint. The server re-reads
-every circular near the configured ZIP, then writes the deals straight into
+the circular of every store saved in the sheet's StoreCircular tab (at its
+saved address, with no map search), then writes the deals straight into
 the family's pantry Google Sheet — the same CircularDeals / StoreCircular
 rows the app writes — so every device picks them up on its next Sync.
 
@@ -81,7 +82,7 @@ def status() -> dict:
     return dict(_state)
 
 
-def start(fetch_all: Callable[[str], Awaitable[list]], zip_code: Optional[str] = None) -> bool:
+def start(fetch_all: Callable[[list, str], Awaitable[list]], zip_code: Optional[str] = None) -> bool:
     """Kick off a background rescan. Returns False if one is already running."""
     if _state["running"]:
         return False
@@ -137,6 +138,24 @@ def _deals(items, store_name: str, workspace_id: str, public_base: str) -> list[
     return out
 
 
+def saved_stores(rows, workspace_id: str) -> list[dict]:
+    """The StoreCircular tab's stores for this pantry: [{store_name, address}],
+    one per name (the first row wins, like the write loop below)."""
+    if not isinstance(rows, list) or not rows:
+        return []
+    headers = [str(h) for h in rows[0]]
+    out, seen = [], set()
+    for raw in rows[1:]:
+        row = dict(zip(headers, raw))
+        name = str(row.get("store_name") or "").strip()
+        row_ws = str(row.get("workspace_id") or "")
+        if not name or (workspace_id and row_ws and row_ws != workspace_id) or name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        out.append({"store_name": name, "address": str(row.get("address") or "").strip()})
+    return out
+
+
 async def _post(client: httpx.AsyncClient, url: str, body: dict) -> None:
     r = await client.post(url, content=json.dumps(body), headers={"Content-Type": "application/json"})
     r.raise_for_status()
@@ -152,8 +171,6 @@ async def _run(fetch_all, zip_override: Optional[str]) -> None:
         if not sheets_url or not zip_code:
             raise RuntimeError("rescan.json needs sheets_url and zip")
 
-        circulars = await fetch_all(zip_code)
-
         # Apps Script answers POSTs with a redirect to the result page.
         async with httpx.AsyncClient(timeout=120, follow_redirects=True) as client:
             r = await client.get(sheets_url, params={"action": "read", "sheet": "StoreCircular"})
@@ -162,6 +179,11 @@ async def _run(fetch_all, zip_override: Optional[str]) -> None:
             if not isinstance(rows, list) or not rows:
                 raise RuntimeError("could not read the StoreCircular sheet")
             headers = [str(h) for h in rows[0]]
+
+            # Only the saved stores are read, each at its saved address: the
+            # map search is for finding or adding a store, not for this.
+            saved = saved_stores(rows, ws)
+            circulars = await fetch_all(saved, zip_code)
 
             updated = []
             for raw in rows[1:]:
@@ -286,7 +308,7 @@ def _done() -> list:
         return []
 
 
-async def schedule_loop(fetch_all: Callable[[str], Awaitable[list]], every_s: int = 300) -> None:
+async def schedule_loop(fetch_all: Callable[[list, str], Awaitable[list]], every_s: int = 300) -> None:
     """Started with the server: every few minutes, start any rescan that's due."""
     while True:
         try:

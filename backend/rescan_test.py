@@ -82,7 +82,7 @@ class OnFinishHook(unittest.IsolatedAsyncioTestCase):
 
     async def test_fires_after_a_run_with_the_state_and_slot(self):
         # A failing fetch — the body of _run raises, the finally still fires.
-        async def boom(_zip):
+        async def boom(*_):
             raise RuntimeError("Gemini 503")
         rescan._state["scheduled_slot"] = "2026-11-19T22:00:00-05:00"
         # The real _run needs a config; without one the body raises early.
@@ -94,7 +94,7 @@ class OnFinishHook(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("scheduled_slot", rescan._state, "the slot should be cleared after a run")
 
     async def test_manual_runs_pass_slot_none(self):
-        async def ok(_zip):
+        async def ok(*_):
             return []
         # No slot set: a manual run like /api/rescan.
         await rescan._run(ok, None)
@@ -103,7 +103,7 @@ class OnFinishHook(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_broken_hook_does_not_wedge_the_rescan(self):
         rescan.set_on_finish(lambda state, slot: (_ for _ in ()).throw(RuntimeError("bad hook")))
-        async def ok(_zip):
+        async def ok(*_):
             return []
         await rescan._run(ok, None)   # must not raise
 

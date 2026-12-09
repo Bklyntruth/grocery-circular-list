@@ -48,4 +48,13 @@ EXTRA_STORES: list[Store] = [
         address="590 Gateway Drive, Brooklyn, NY 11239",
         ref="289",  # Red Pepper Digital field_store_id for ShopRite of Gateway Plaza
     ),
+    Store(
+        id="manual:ideal-840-east-new-york",
+        name="Ideal Food Basket",
+        brand="Ideal Food Basket",
+        lat=40.6624166,
+        lon=-73.9349757,
+        address="840 East New York Avenue, Brooklyn, NY 11203",
+        ref="57240",  # AppCard branch for its weekly ad (the family's saved Ideal)
+    ),
 ]

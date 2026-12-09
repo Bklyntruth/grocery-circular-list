@@ -737,7 +737,9 @@ async def get_all_circulars(
     results: list[Circular] = []
     seen_adapters: set[str] = set()
 
-    for store in stores:
+    # The hand-added stores (extra_stores.py) are the ones the family shops
+    # at, so they speak for their chain; then the nearest of every other chain.
+    for store in sorted(stores, key=lambda s: (not s.id.startswith("manual:"), s.distance_m or 0)):
         adapter = adapter_registry.find_for(store)
         if not adapter:
             continue
@@ -918,9 +920,17 @@ def _source_key(adapter, store) -> str:
     Flipp adapter serves many brands (C-Town, Aldi, Bravo, …) and fetches the
     flyer for the store's own brand — so key it per brand, or every Flipp store
     after the first is skipped and shares the first one's cached deals."""
+    if adapter.name == "ideal":
+        # Each Ideal store has its own ad.
+        return "ideal-" + (store.ref or re.sub(r"[^a-z0-9]", "", (store.address or store.name or "").lower())[:40])
     if adapter.name != "flipp":
         return adapter.name
-    brand = (store.brand or store.name or "").lower().strip()
+    # One key per chain, so "Fine Fare" and "Fine Fare Supermarkets", or
+    # "C-Town" and "CTown Super Market & Deli", share one flyer.
+    from .adapters.flipp import FLIPP_BRANDS
+    label = " ".join(filter(None, [store.brand, store.name])).lower()
+    m = FLIPP_BRANDS.search(label)
+    brand = re.sub(r"[^a-z0-9]", "", m.group(0)) if m else (store.brand or store.name or "").lower().strip()
     return f"flipp-{brand}"
 
 
@@ -956,8 +966,26 @@ def _require_rescan_key(key: Optional[str], header_key: Optional[str]) -> None:
         raise HTTPException(403, "Invalid or missing rescan key")
 
 
-async def _rescan_fetch_all(z: str) -> list[Circular]:
-    return await get_all_circulars(location=z, radius_m=4800, postal_code=z, refresh=True)
+async def _rescan_fetch_all(saved: list[dict], z: str) -> list[Circular]:
+    """The circular of every saved store (rescan.saved_stores), each named as
+    it's saved so the rescan writes it back to that row. No map search."""
+    fresh = _maybe_clear_result_caches(True)
+    now = datetime.now(timezone.utc).isoformat()
+    results: list[Circular] = []
+    same_source: dict[str, list[CircularItem]] = {}
+    for row in saved:
+        store = await locator.saved_store(row["store_name"], row.get("address"), z)
+        adapter = adapter_registry.find_for(store) if store else None
+        if not adapter:
+            continue
+        # Two saved stores reading the same flyer (three Food Towns) read it once.
+        source = f"{_source_key(adapter, store)}|{_extract_zip(store.address or '') or z}"
+        if source not in same_source:
+            same_source[source] = await _fetch_items_cached(adapter, store, z, fresh=fresh)
+        items = same_source[source]
+        if items:
+            results.append(Circular(store_id=store.id, store_name=row["store_name"], fetched_at=now, items=items))
+    return results
 
 
 @app.on_event("startup")

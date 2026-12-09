@@ -1,5 +1,6 @@
 from .flipp import FlippAdapter
 from .foodway import FoodwayAdapter
+from .ideal import IdealAdapter
 from .keyfood import KeyFoodAdapter
 from .registry import register
 from .shoprite import ShopRiteAdapter
@@ -8,4 +9,5 @@ from .shoprite import ShopRiteAdapter
 register(FoodwayAdapter())
 register(KeyFoodAdapter())
 register(ShopRiteAdapter())
+register(IdealAdapter())
 register(FlippAdapter())
