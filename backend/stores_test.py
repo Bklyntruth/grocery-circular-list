@@ -201,7 +201,7 @@ class OneFlyerPerChain(unittest.TestCase):
         self.assertEqual(key("Fine Fare"), key("Fine Fare Supermarkets"))
         self.assertEqual(key("Food Bazaar Supermarket"), key("Food Bazaar"))
         self.assertNotEqual(key("C-Town"), key("Bravo"))
-        self.assertEqual(_source_key(KeyFoodAdapter(), Store(id="x", name="Key Food", lat=0, lon=0)), "keyfood")
+        self.assertEqual(_source_key(KeyFoodAdapter(), Store(id="x", name="Key Food", lat=0, lon=0)), "keyfood-unknown")
 
 
 class HandAddedStores(unittest.TestCase):
@@ -299,6 +299,49 @@ class SavedStores(unittest.TestCase):
             main._fetch_items_cached, locator.geocode = orig
         self.assertEqual([c.store_name for c in circs], ["ShopRite", "Food Town", "Foodtown"])
         self.assertEqual(fetched, [("shoprite", "ShopRite"), ("flipp", "Food Town")])
+
+
+class KeyFoodStores(unittest.TestCase):
+    """Each Key Food has its own sale, so the store number has to be the saved store's."""
+
+    def number(self, address, lat=40.64, lon=-73.90, name="Key Food"):
+        from backend.app.adapters.keyfood import store_number
+        return store_number(Store(id="x", name=name, lat=lat, lon=lon, address=address))
+
+    def test_number_comes_from_the_address(self):
+        self.assertEqual(self.number("2066 Rockaway Parkway, Brooklyn, NY, 11236-5602", 40.6324994, -73.8890433), "1368")
+        self.assertEqual(self.number("5101 Avenue N, Brooklyn, NY, 11234-3807"), "1460")
+        # The map says 11234, Key Food says 11236: same street number, same spot.
+        self.assertEqual(self.number("1804 Ralph Avenue, Brooklyn, NY 11234", 40.633112, -73.919042), "2641")
+
+    def test_position_when_the_address_is_missing(self):
+        self.assertEqual(self.number(None, 40.6324, -73.8891), "1368")
+
+    def test_unknown_stores_get_no_number(self):
+        # Not another store's (the old fallback, 2118, is Gitto Farmers Market).
+        self.assertIsNone(self.number("1 Nowhere Street, Albany, NY 12207", 42.65, -73.75))
+        self.assertIsNone(self.number(None, 40.643195, -73.915316), "beside Gitto Farmers Market, not a Key Food")
+
+    def test_each_store_is_cached_apart(self):
+        from backend.app import main
+        from backend.app.adapters import registry
+        keys = set()
+        for a in ("2066 Rockaway Parkway, Brooklyn, NY 11236", "1804 Ralph Avenue, Brooklyn, NY 11236"):
+            s = Store(id="x", name="Key Food", lat=40.6331, lon=-73.9190, address=a)
+            keys.add(main._source_key(registry.find_for(s), s))
+        self.assertEqual(keys, {"keyfood-1368", "keyfood-2641"})
+
+
+class StrayPantryRows(unittest.TestCase):
+    """A phone that hasn't loaded the pantry list marks rows with a made-up pantry."""
+
+    def test_rows_marked_with_an_unknown_pantry_are_ours(self):
+        from backend.app import rescan
+        rows = [["store_name", "workspace_id", "address"],
+                ["ShopRite", "kim_s_pantry_0001", "590 Gateway Drive"], ["C-Town", "ws2", ""], ["Aldi", "ws1", ""]]
+        names = lambda known: [s["store_name"] for s in rescan.saved_stores(rows, "ws1", known)]
+        self.assertEqual(names({"ws1", "ws2"}), ["ShopRite", "Aldi"])
+        self.assertEqual(names(None), ["Aldi"], "list unreadable: only rows marked as ours")
 
 
 if __name__ == "__main__":

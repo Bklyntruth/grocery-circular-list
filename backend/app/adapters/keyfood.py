@@ -1,7 +1,15 @@
-"""Key Food stores — weekly deals via Swiftly onsale API (Firebase anonymous auth)."""
+"""Key Food stores — weekly deals via Swiftly onsale API (Firebase anonymous auth).
 
+Every Key Food sets its own sale, so the deals must come from the saved store's
+own number. keyfood_stores.json lists them (from the public page each store has
+on keyfood.com; made 2026-12-12 by tools/keyfood_stores.py). The store-finder
+API this used to ask now answers 404, and its old fallback, 2118, is Gitto
+Farmers Market: a store we can't place gets no deals rather than another's."""
+
+import json
 import math
 import re
+from pathlib import Path
 from typing import Optional
 
 import httpx
@@ -17,7 +25,9 @@ _KF_ORIGIN = "https://www.keyfood.com"
 _UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 _BRANDS = re.compile(r"\bkey\s*food\b", re.I)
 
-_store_id_cache: dict[str, str] = {}
+_STORES_FILE = Path(__file__).resolve().parent.parent / "keyfood_stores.json"
+_NEAR_KM = 0.6      # an unlisted address this close to one Key Food is that Key Food
+_stores: list[dict] = []
 
 # Map Swiftly category slugs to human-readable grocery sections
 _CAT_MAP = {
@@ -103,6 +113,42 @@ def _get_section(categories: list[str]) -> Optional[str]:
     return None
 
 
+def known_stores() -> list[dict]:
+    """Key Food's stores: [{id, name, address, city, zip, lat, lon}]."""
+    if not _stores:
+        try:
+            _stores.extend(json.loads(_STORES_FILE.read_text(encoding="utf-8")))
+        except (OSError, ValueError) as e:
+            print(f"[keyfood] store list unreadable: {e}", flush=True)
+    return _stores
+
+
+def _km(a_lat: float, a_lon: float, b_lat: float, b_lon: float) -> float:
+    return math.hypot((a_lat - b_lat) * 111.2, (a_lon - b_lon) * 111.2 * math.cos(math.radians(a_lat)))
+
+
+def store_number(store: Store) -> Optional[str]:
+    """The store's Key Food number: by street address, else the one Key Food
+    within a few blocks. None when neither finds it."""
+    from ..locator import street_key   # locator imports models only; kept late to avoid a cycle
+    rows = known_stores()
+    key = street_key(store.address)
+    m = re.search(r"\b(\d{5})(?:-\d{4})?\s*$", store.address or "")
+    zip_code = m.group(1) if m else None
+    if key:
+        same = [r for r in rows if street_key(r.get("address")) == key]
+        if zip_code and len(same) > 1:
+            same = [r for r in same if (r.get("zip") or "")[:5] == zip_code] or same
+        if len(same) == 1 and (not zip_code or (same[0].get("zip") or zip_code)[:5] == zip_code
+                               or _km(store.lat, store.lon, same[0]["lat"], same[0]["lon"]) < 2):
+            return same[0]["id"]
+    near = sorted((_km(store.lat, store.lon, r["lat"], r["lon"]), r["id"]) for r in rows
+                  if r.get("lat") and _BRANDS.search(r.get("name") or ""))
+    if near and near[0][0] <= _NEAR_KM:
+        return near[0][1]
+    return None
+
+
 class KeyFoodAdapter(CircularAdapter):
     name = "keyfood"
 
@@ -120,10 +166,13 @@ class KeyFoodAdapter(CircularAdapter):
             items = await self._fetch_via_flipp(client, zips_to_try)
             if items:
                 return items
-            # Tier 2: Swiftly onsale (typically only a handful of universal deals)
+            # Tier 2: the store's own sale on Swiftly
+            number = store_number(store)
+            if not number:
+                print(f"[keyfood] no Key Food store number for {store.address or store.name}", flush=True)
+                return []
             token = await self._get_firebase_token(client)
-            swiftly_store_id = await self._find_store_id(client, token, store.lat, store.lon)
-            items = await self._fetch_onsale(client, token, swiftly_store_id)
+            items = await self._fetch_onsale(client, token, number)
         return items
 
     @staticmethod
@@ -201,45 +250,6 @@ class KeyFoodAdapter(CircularAdapter):
             return items
         except Exception:
             return []
-
-    async def _find_store_id(
-        self, client: httpx.AsyncClient, token: str, lat: float, lon: float
-    ) -> str:
-        cache_key = f"{lat:.4f},{lon:.4f}"
-        if cache_key in _store_id_cache:
-            return _store_id_cache[cache_key]
-
-        hdrs = {
-            "Accept": "application/json",
-            "Authorization": f"Bearer {token}",
-            "Origin": _KF_ORIGIN,
-            "Referer": f"{_KF_ORIGIN}/",
-            "x-swiftly-chain-id": _CHAIN_ID,
-            "User-Agent": _UA,
-        }
-        try:
-            r = await client.get(
-                f"{_BASE}/store/api/v2/chains/{_CHAIN_ID}/stores",
-                params={"lat": lat, "lon": lon, "radius": 10000, "limit": 10},
-                headers=hdrs,
-                timeout=15,
-            )
-            if r.is_success:
-                stores = r.json()
-                if stores:
-                    # Pick the geographically closest store
-                    def dist(s: dict) -> float:
-                        slat = s.get("lat") or s.get("latitude") or 0
-                        slon = s.get("lon") or s.get("longitude") or 0
-                        return math.hypot(slat - lat, slon - lon)
-                    best = min(stores, key=dist)
-                    sid = str(best.get("storeId") or best.get("id") or "2118")
-                    _store_id_cache[cache_key] = sid
-                    return sid
-        except Exception:
-            pass
-
-        return "2118"
 
     async def _get_firebase_token(self, client: httpx.AsyncClient) -> str:
         r = await client.post(

@@ -923,6 +923,10 @@ def _source_key(adapter, store) -> str:
     if adapter.name == "ideal":
         # Each Ideal store has its own ad.
         return "ideal-" + (store.ref or re.sub(r"[^a-z0-9]", "", (store.address or store.name or "").lower())[:40])
+    if adapter.name == "keyfood":
+        # Each Key Food sets its own sale.
+        from .adapters.keyfood import store_number
+        return f"keyfood-{store_number(store) or 'unknown'}"
     if adapter.name != "flipp":
         return adapter.name
     # One key per chain, so "Fine Fare" and "Fine Fare Supermarkets", or

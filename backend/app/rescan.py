@@ -138,7 +138,24 @@ def _deals(items, store_name: str, workspace_id: str, public_base: str) -> list[
     return out
 
 
-def saved_stores(rows, workspace_id: str) -> list[dict]:
+def ours(row_ws: str, workspace_id: str, known: Optional[set] = None) -> bool:
+    """Is a row marked `row_ws` this pantry's? A phone that hasn't loaded the
+    pantry list yet marks rows with a made-up one (like "kim_s_pantry_0001");
+    when the sheet's Workspaces tab (`known`) doesn't list it, the row is ours."""
+    return not workspace_id or not row_ws or row_ws == workspace_id or (bool(known) and row_ws not in known)
+
+
+async def _known_workspaces(client: httpx.AsyncClient, url: str) -> Optional[set]:
+    try:
+        r = await client.get(url, params={"action": "read", "sheet": "Workspaces"})
+        rows = r.json()
+        i = [str(h) for h in rows[0]].index("workspace_id")
+        return {str(row[i]).strip() for row in rows[1:] if str(row[i]).strip()} or None
+    except Exception:  # noqa: BLE001 - not readable: keep to rows marked as ours
+        return None
+
+
+def saved_stores(rows, workspace_id: str, known: Optional[set] = None) -> list[dict]:
     """The StoreCircular tab's stores for this pantry: [{store_name, address}],
     one per name (the first row wins, like the write loop below)."""
     if not isinstance(rows, list) or not rows:
@@ -149,7 +166,7 @@ def saved_stores(rows, workspace_id: str) -> list[dict]:
         row = dict(zip(headers, raw))
         name = str(row.get("store_name") or "").strip()
         row_ws = str(row.get("workspace_id") or "")
-        if not name or (workspace_id and row_ws and row_ws != workspace_id) or name.lower() in seen:
+        if not name or not ours(row_ws, workspace_id, known) or name.lower() in seen:
             continue
         seen.add(name.lower())
         out.append({"store_name": name, "address": str(row.get("address") or "").strip()})
@@ -182,7 +199,8 @@ async def _run(fetch_all, zip_override: Optional[str]) -> None:
 
             # Only the saved stores are read, each at its saved address: the
             # map search is for finding or adding a store, not for this.
-            saved = saved_stores(rows, ws)
+            known = await _known_workspaces(client, sheets_url)
+            saved = saved_stores(rows, ws, known)
             circulars = await fetch_all(saved, zip_code)
 
             updated = []
@@ -190,7 +208,7 @@ async def _run(fetch_all, zip_override: Optional[str]) -> None:
                 row = dict(zip(headers, raw))
                 name = str(row.get("store_name") or "").strip()
                 row_ws = str(row.get("workspace_id") or "")
-                if not name or (ws and row_ws and row_ws != ws):
+                if not name or not ours(row_ws, ws, known):
                     continue
                 found = _pick(circulars, name)
                 if not found or not found.items:
@@ -202,6 +220,10 @@ async def _run(fetch_all, zip_override: Optional[str]) -> None:
                                                  "workspace_id": ws, "deals": deals})
                 # Send the whole row back: the sheet's upsert blanks any column left out.
                 row["last_fetched"] = _now()
+                if ws and row_ws and row_ws != ws:
+                    row["workspace_id"] = ws
+                    await _post(client, sheets_url, {"action": "replace_store_deals", "store_name": name,
+                                                     "workspace_id": row_ws, "deals": []})
                 await _post(client, sheets_url, {"action": "upsert_store_circular",
                                                  "circular": {k: ("" if v is None else v) for k, v in row.items()}})
                 updated.append({"store": name, "deals": len(deals)})

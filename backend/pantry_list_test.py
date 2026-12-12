@@ -205,9 +205,9 @@ class FromThePantry(unittest.TestCase):
         got, section = pl.low_items(products, inventory, "add the low dairy")
         self.assertEqual([g["name"] for g in got], ["Milk"])
 
-    DEALS = [{"store_name": "C-Town (Flatlands)", "product_name": "Perdue Chicken Thighs", "price": "$1.99/lb", "valid_to": "2026-12-09"},
-             {"store_name": "C-Town (Flatlands)", "product_name": "Chicken Breast Family Pack", "price": "$2.49/lb", "valid_to": "2026-12-09"},
-             {"store_name": "ShopRite", "product_name": "Chicken Drumsticks", "price": "$0.99/lb", "valid_to": "2026-12-09"},
+    DEALS = [{"store_name": "C-Town (Flatlands)", "product_name": "Perdue Chicken Thighs", "price": "$1.99/lb", "valid_to": "2099-12-09"},
+             {"store_name": "C-Town (Flatlands)", "product_name": "Chicken Breast Family Pack", "price": "$2.49/lb", "valid_to": "2099-12-09"},
+             {"store_name": "ShopRite", "product_name": "Chicken Drumsticks", "price": "$0.99/lb", "valid_to": "2099-12-09"},
              {"store_name": "C-Town (Flatlands)", "product_name": "Old Chicken", "price": "$0.10", "valid_to": "2026-11-01"}]
 
     def test_the_deal_meant(self):
