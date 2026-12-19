@@ -411,5 +411,103 @@ class RescanFailureAlert(unittest.TestCase):
         self.assertEqual(self.sent, [])
 
 
+class AppUpdates(unittest.TestCase):
+    """A new Pantry Portal version reaches the lock screen with the app closed."""
+
+    def setUp(self):
+        reset()
+        self.live, self.sent, self.asked = "1.0.44", [], []
+        self.sender = lambda s, p: self.sent.append((s["endpoint"], p)) or 201
+
+    def check(self, now, status=200):
+        def site(req):
+            self.asked.append(str(req.url))
+            if req.url.host != "pantry-portal-c7rp.vercel.app":
+                return httpx.Response(500)
+            return httpx.Response(status, json={"version": self.live})
+
+        async def go():
+            async with httpx.AsyncClient(transport=httpx.MockTransport(site)) as client:
+                return await push.check_once(client, self.sender, now)
+        self.sent.clear()
+        asyncio.run(go())
+        return [(e[-1], p["body"]) for e, p in self.sent]
+
+    def test_once_per_version_and_not_for_the_first_one_seen(self):
+        push.subscribe("pantry", phone(1))
+        self.assertEqual(self.check(at(0, 10)), [])
+        self.live = "1.0.45"
+        got = self.check(at(0, 11))
+        self.assertEqual(got, [("1", "Version 1.0.45 is ready. Tap to open the app and install it.")])
+        self.assertEqual(self.sent[0][1]["url"], "https://pantry-portal-c7rp.vercel.app/")
+        self.assertEqual(self.check(at(0, 12)), [])
+        self.live = "1.0.44"                                  # rolled back, then forward again
+        self.assertEqual(self.check(at(0, 13)), [])
+        self.live = "1.0.45"
+        self.assertEqual(self.check(at(0, 14)), [])
+        self.live = "1.1.0"
+        self.assertEqual(len(self.check(at(0, 15))), 1)
+
+    def test_version_10_is_newer_than_9(self):
+        push.subscribe("pantry", phone(1))
+        self.live = "1.0.9"
+        self.check(at(0, 10))
+        self.live = "1.0.10"
+        self.assertEqual(len(self.check(at(0, 11))), 1)
+
+    def test_a_night_release_waits_for_morning(self):
+        push.subscribe("pantry", phone(1))
+        self.check(at(0, 22))
+        self.live = "1.0.45"
+        self.assertEqual(self.check(at(1, 2)), [])
+        self.assertEqual(len(self.check(at(1, 8))), 1)
+
+    def test_who_gets_it(self):
+        for n in (1, 2, 3, 4):
+            push.subscribe("pantry", phone(n), label="Peyton" if n == 1 else "")
+        push.subscribe("power", phone(5), HUB)
+        (Path(TMP) / "rescan.json").write_text(json.dumps({"weekly_summary": {"only": ["peyton"]}}))
+        self.check(at(0, 10))
+        self.assertEqual(push.set_version(phone(1)["endpoint"], "1.0.44")["label"], "Peyton")
+        push.set_version(phone(2)["endpoint"], "1.0.45")                  # has it already
+        push.set_version(phone(3)["endpoint"], "1.0.44", updates=False)   # switched off
+        self.live = "1.0.45"
+        self.assertEqual(sorted(e for e, _ in self.check(at(0, 11))), ["1", "4"])
+
+    def test_bad_answers_are_ignored(self):
+        push.subscribe("pantry", phone(1))
+        self.check(at(0, 10))
+        self.live = "<html>"
+        self.assertEqual(self.check(at(0, 11)), [])
+        self.live = "1.0.45"
+        self.assertEqual(self.check(at(0, 12), status=503), [])
+        self.assertEqual(len(self.check(at(0, 13))), 1)
+
+    def test_no_phones_no_questions(self):
+        self.check(at(0, 10))
+        self.assertEqual(self.asked, [])
+
+    def test_only_registered_pantry_phones_share_a_version(self):
+        with self.assertRaises(LookupError):
+            push.set_version(phone(1)["endpoint"], "1.0.44")
+        push.subscribe("power", phone(1), HUB)
+        with self.assertRaises(ValueError):
+            push.set_version(phone(1)["endpoint"], "1.0.44")
+        push.subscribe("pantry", phone(2))
+        push.set_version(phone(2)["endpoint"], "nonsense")
+        self.assertEqual(push._subs("pantry")[0]["version"], "")
+
+    def test_an_older_database_gets_the_new_columns(self):
+        push.subscribe("pantry", phone(1), label="Peyton")
+        import sqlite3
+        con = sqlite3.connect(push.DB_PATH)
+        con.execute("alter table subs drop column version")
+        con.execute("alter table subs drop column updates")
+        con.commit()
+        con.close()
+        s = push._subs("pantry")[0]
+        self.assertEqual((s["label"], s["version"], s["updates"]), ("Peyton", "", True))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

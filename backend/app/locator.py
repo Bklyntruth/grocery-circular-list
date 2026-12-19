@@ -322,6 +322,8 @@ def _load_places() -> dict:
 
 
 async def saved_store(name: str, address: Optional[str], fallback_location: str) -> Optional[Store]:
+    # A second branch carries its address: "Key Food (1804 Ralph Ave)".
+    name = re.sub(r"\s*\([^)]*\)\s*$", "", name) or name
     key = street_key(address)
     for extra in EXTRA_STORES:
         if key and street_key(extra.address) == key:

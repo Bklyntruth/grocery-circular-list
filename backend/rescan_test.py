@@ -1,4 +1,6 @@
 """Tests for rescan.py's schedule and clean-up (run: python -m backend.rescan_test from the repo root)."""
+import asyncio
+import json
 import os
 import tempfile
 import unittest
@@ -106,6 +108,110 @@ class OnFinishHook(unittest.IsolatedAsyncioTestCase):
         async def ok(*_):
             return []
         await rescan._run(ok, None)   # must not raise
+
+
+class Item:
+    def __init__(self, name):
+        self.name, self.price, self.unit = name, "$1", None
+        self.image_url = self.category = self.valid_from = None
+        self.valid_to = "2099-01-01"
+
+
+class Ad:
+    def __init__(self, store, item):
+        self.store_name, self.items = store, [Item(item)]
+
+
+class Branches(unittest.IsolatedAsyncioTestCase):
+    """Two branches of one chain are two stores: each gets its own ad."""
+    HDR = ["store_name", "address", "last_fetched", "workspace_id"]
+
+    def setUp(self):
+        self.sheet = [["Key Food", "2066 Rockaway Parkway", "2026-12-18", "ws1"],
+                      ["Key Food (1804 Ralph Ave)", "1804 Ralph Avenue", "", "ws1"],
+                      ["C-Town", "7924 Flatlands Avenue", "2026-12-18", "ws1"]]
+        self.posts = []
+        test = self
+
+        class Answer:
+            def __init__(self, rows): self.rows = rows
+            def raise_for_status(self): pass
+            def json(self): return self.rows
+
+        class Client:
+            def __init__(self, **_): pass
+            async def __aenter__(self): return self
+            async def __aexit__(self, *_): pass
+            async def get(self, url, params=None):
+                tab = (params or {}).get("sheet")
+                return Answer([test.HDR] + [list(r) for r in test.sheet] if tab == "StoreCircular"
+                              else [["workspace_id"], ["ws1"]] if tab == "Workspaces"
+                              else [Cleanup.HDR, ["C-Town", "ws1", "x", "$1", "", "", "", "", "2020-01-01"]])
+            async def post(self, url, content=None, headers=None):
+                test.posts.append(json.loads(content))
+                return Answer([])
+        self._real = rescan.httpx.AsyncClient, rescan.load_config, rescan._on_finish
+        rescan.httpx.AsyncClient = Client
+        rescan._on_finish = None
+        self.cfg = {"sheets_url": "http://sheet", "workspace_id": "ws1", "zip": "11236"}
+        rescan.load_config = lambda: self.cfg
+        rescan._tried.clear()
+        rescan._state.update(running=False, error=None)
+
+    def tearDown(self):
+        rescan.httpx.AsyncClient, rescan.load_config, rescan._on_finish = self._real
+
+    async def read(self, saved, _zip):
+        self.asked = [s["store_name"] for s in saved]
+        return [Ad(s["store_name"], "from " + s["address"]) for s in saved]
+
+    def deals(self):
+        return {p["store_name"]: [d["product_name"] for d in p["deals"]]
+                for p in self.posts if p["action"] == "replace_store_deals"}
+
+    async def test_each_branch_gets_its_own_deals(self):
+        await rescan._run(self.read, None)
+        self.assertIsNone(rescan._state["error"])
+        self.assertEqual(self.deals(), {"Key Food": ["from 2066 Rockaway Parkway"],
+                                        "Key Food (1804 Ralph Ave)": ["from 1804 Ralph Avenue"],
+                                        "C-Town": ["from 7924 Flatlands Avenue"]})
+
+    async def test_a_branch_whose_ad_failed_never_gets_the_other_ones(self):
+        async def only_rockaway(saved, _zip):
+            return [Ad("Key Food", "from Rockaway"), Ad("C-Town", "x")]
+        await rescan._run(only_rockaway, None)
+        self.assertNotIn("Key Food (1804 Ralph Ave)", self.deals())
+
+    async def test_an_address_changed_during_the_run_is_not_written_back(self):
+        async def slow(saved, z):
+            out = await self.read(saved, z)
+            self.sheet[0][1] = "9530 Church Avenue"
+            return out
+        await rescan._run(slow, None)
+        self.assertNotIn("Key Food", self.deals())
+        self.assertNotIn("2066 Rockaway Parkway", json.dumps([p for p in self.posts if p["action"] == "upsert_store_circular"]))
+
+    async def test_a_new_store_is_read_by_itself_once(self):
+        await rescan._read_new_stores(self.read, self.cfg)
+        while rescan._state["running"]:
+            await asyncio.sleep(0)
+        self.assertEqual(self.asked, ["Key Food (1804 Ralph Ave)"])
+        self.assertEqual(list(self.deals()), ["Key Food (1804 Ralph Ave)"], "nothing else is touched, not even ended ads")
+        self.asked = None
+        await rescan._read_new_stores(self.read, self.cfg)     # its ad had no deals: not again today
+        self.assertIsNone(self.asked)
+
+    async def test_nothing_new_reads_nothing(self):
+        self.sheet[1][2] = "2026-12-18"
+        self.asked = None
+        await rescan._read_new_stores(self.read, self.cfg)
+        self.assertIsNone(self.asked)
+
+    async def test_the_address_in_a_name_is_not_part_of_the_chain(self):
+        from backend.app import locator
+        from backend.app.adapters import keyfood
+        ralph = await locator.saved_store("Key Food (1804 Ralph Ave)", "1804 Ralph Avenue, Brooklyn, NY 11234", "11236")
+        self.assertEqual((ralph.name, keyfood.store_number(ralph)), ("Key Food", "2641"))
 
 
 if __name__ == "__main__":

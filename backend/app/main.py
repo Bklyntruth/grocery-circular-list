@@ -1035,6 +1035,12 @@ class PushPrefs(BaseModel):
     prefs: dict
 
 
+class PushVersion(BaseModel):
+    endpoint: str
+    version: str = ""
+    updates: bool = True
+
+
 @app.on_event("startup")
 async def _start_push_loop() -> None:
     import asyncio
@@ -1068,6 +1074,16 @@ def push_status(body: PushEndpoint) -> dict:
 def push_prefs(body: PushPrefs) -> dict:
     try:
         return push.set_prefs(body.endpoint, body.prefs)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/push/version", summary="The app version a Pantry Portal phone runs")
+def push_version(body: PushVersion) -> dict:
+    try:
+        return push.set_version(body.endpoint, body.version, body.updates)
     except LookupError as e:
         raise HTTPException(404, str(e))
     except ValueError as e:

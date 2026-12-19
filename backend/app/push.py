@@ -22,6 +22,9 @@ the Google Sheets the apps already use and sends what's due:
       phones that turned on Weekly Summary, and to phones named in rescan.json
       "weekly_summary": {"only": [labels]}, which get nothing else from the
       pantry (they asked for one update a week, not a stream).
+    - a new version of the app is out (its public version.json), once per
+      version, to every phone whose App Updates switch is on and that doesn't
+      have it yet. The app could only notice this itself while it was open.
     Each phone shares its alert switches, watchlist and upcoming expiry dates
     (POST /api/push/prefs), so these come with the app closed, like Power
     Tracker's reminders, and only the alerts that phone has turned on.
@@ -61,6 +64,8 @@ CHECK_EVERY_S = 5 * 60
 REMINDER_WINDOW = timedelta(hours=3)      # a reminder still goes out up to 3 h late (server restart), never later
 ALERT_FRESH = timedelta(hours=24)         # a Hub problem older than this is old news: Settings still lists it
 PANTRY_HOURS = (8, 21)                    # pantry alerts wait for daytime
+UPDATE_HOURS = (8, 23)                    # so does "a new version is out", a little later
+VERSION_RE = re.compile(r"^\d{1,4}\.\d{1,4}\.\d{1,4}$")
 MAX_SUBSCRIPTIONS = 60
 APPS = {"power", "pantry"}
 APP_URLS = {"power": "https://portal-hub-pearl.vercel.app/", "pantry": "https://pantry-portal-c7rp.vercel.app/"}
@@ -123,6 +128,9 @@ def db():
         con.execute("create table if not exists seen (kind text, item text, at text, primary key (kind, item))")
         if "prefs" not in [r[1] for r in con.execute("pragma table_info(subs)")]:
             con.execute("alter table subs add column prefs text")
+        if "version" not in [r[1] for r in con.execute("pragma table_info(subs)")]:
+            con.execute("alter table subs add column version text")       # the app version it runs
+            con.execute("alter table subs add column updates integer")    # its App Updates switch (null: never said)
         with con:
             yield con
     finally:
@@ -170,14 +178,15 @@ def is_subscribed(endpoint: str) -> bool:
 
 def _subs(app: str) -> list[dict]:
     with db() as con:
-        rows = con.execute("select endpoint, sub_json, hub_url, prefs, label from subs where app=?", (app,)).fetchall()
+        rows = con.execute("select endpoint, sub_json, hub_url, prefs, label, version, updates from subs where app=?", (app,)).fetchall()
     out = []
-    for e, s, h, p, lab in rows:
+    for e, s, h, p, lab, ver, upd in rows:
         try:
             prefs = json.loads(p) if p else {}
         except json.JSONDecodeError:
             prefs = {}
-        out.append({"endpoint": e, "sub": json.loads(s), "hub_url": h, "prefs": prefs, "label": lab or ""})
+        out.append({"endpoint": e, "sub": json.loads(s), "hub_url": h, "prefs": prefs, "label": lab or "",
+                    "version": ver or "", "updates": upd != 0})
     return out
 
 
@@ -212,6 +221,20 @@ def set_prefs(endpoint: str, prefs) -> dict:
             raise ValueError("only Pantry Portal shares alert settings")
         con.execute("update subs set prefs=? where endpoint=?", (json.dumps(clean), endpoint))
     return {"ok": True, "watch": len(clean["watch"]), "expiring": len(clean["expiring"])}
+
+
+def set_version(endpoint: str, version: str, updates: bool = True) -> dict:
+    """The app version a Pantry Portal phone runs, and whether it wants to hear
+    about new ones. Its label goes back, so it can sign up again as itself."""
+    with db() as con:
+        row = con.execute("select app, label from subs where endpoint=?", (endpoint,)).fetchone()
+        if not row:
+            raise LookupError("This phone isn't registered")
+        if row[0] != "pantry":
+            raise ValueError("only Pantry Portal shares its version")
+        con.execute("update subs set version=?, updates=? where endpoint=?",
+                    (version if VERSION_RE.match(version or "") else None, int(bool(updates)), endpoint))
+    return {"ok": True, "updates": True, "label": row[1] or ""}
 
 
 def _wants(sub: dict, category: str) -> bool:
@@ -556,6 +579,37 @@ def _mark(kind: str, item: str) -> None:
         con.execute("insert or ignore into seen (kind, item, at) values (?,?,?)", (kind, item, _now().isoformat()))
 
 
+# ── A new version of Pantry Portal ────────────────────────────────────
+def newer(a: str, b: str) -> bool:
+    return tuple(map(int, a.split("."))) > tuple(map(int, b.split(".")))
+
+
+async def app_update(client: httpx.AsyncClient, now: datetime, sender: Sender = webpush_send) -> int:
+    """Tells phones about a new app version, once each. The first version ever
+    seen is only noted, and so is a step back to an older one."""
+    subs = _subs("pantry")
+    if not subs or not UPDATE_HOURS[0] <= now.hour < UPDATE_HOURS[1]:
+        return 0
+    r = await client.get(APP_URLS["pantry"] + "version.json", params={"t": int(now.timestamp())})
+    r.raise_for_status()
+    version = str(r.json().get("version") or "")
+    if not VERSION_RE.match(version) or _seen("app-version", version):
+        return 0
+    with db() as con:
+        known = [v for (v,) in con.execute("select item from seen where kind='app-version'")]
+    _mark("app-version", version)
+    if not known or not all(newer(version, v) for v in known):
+        return 0
+    sent = 0
+    for s in subs:      # weekly-only phones too: this is about the app, not the pantry
+        if not s["updates"] or (s["version"] and not newer(version, s["version"])):
+            continue
+        sent += send(s["endpoint"], s["sub"], {"title": "Pantry Portal update available",
+                                              "body": f"Version {version} is ready. Tap to open the app and install it.",
+                                              "url": APP_URLS["pantry"], "tag": "app-update"}, sender)
+    return sent
+
+
 # ── The loop ──────────────────────────────────────────────────────────
 async def _read(client: httpx.AsyncClient, url: str, sheet: str):
     r = await client.get(url, params={"action": "read", "sheet": sheet})
@@ -585,6 +639,12 @@ async def check_once(client: httpx.AsyncClient, sender: Sender = webpush_send, n
             if _once(f"power|{hub}|{n['kind']}"):
                 for s in subs:
                     sent += send(s["endpoint"], s["sub"], {**n, "url": APP_URLS["power"], "tag": n["kind"]}, sender)
+
+    # Pantry Portal: is there a new version of the app?
+    try:
+        sent += await app_update(client, now, sender)
+    except Exception as e:
+        log.warning("push: app version check failed: %r", e)
 
     # Pantry Portal: the family sheet, daytime only.
     all_pantry = _subs("pantry")

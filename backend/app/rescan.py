@@ -18,7 +18,10 @@ Config lives in DATA_DIR/rescan.json (bind-mounted, survives rebuilds):
   }
 
 It also runs by itself on a schedule (schedule_loop, started with the
-server), and each run clears stores whose deals have all ended, so phones
+server). In between, it looks every ten minutes for a store somebody just
+added (its last_fetched is blank) and reads
+only that one, so phones without Tailscale don't wait for the next run.
+Each full run clears stores whose deals have all ended, so phones
 stop downloading last month's ads on every sync.
 """
 import asyncio
@@ -82,12 +85,14 @@ def status() -> dict:
     return dict(_state)
 
 
-def start(fetch_all: Callable[[list, str], Awaitable[list]], zip_code: Optional[str] = None) -> bool:
-    """Kick off a background rescan. Returns False if one is already running."""
+def start(fetch_all: Callable[[list, str], Awaitable[list]], zip_code: Optional[str] = None,
+          only: Optional[set] = None) -> bool:
+    """Kick off a background rescan (`only`: just these store names, lower-case).
+    Returns False if one is already running."""
     if _state["running"]:
         return False
     _state.update(running=True, started_at=_now(), finished_at=None, result=None, error=None)
-    asyncio.get_running_loop().create_task(_run(fetch_all, zip_code))
+    asyncio.get_running_loop().create_task(_run(fetch_all, zip_code, only))
     return True
 
 
@@ -95,20 +100,11 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-# Same matching as Pantry Portal's pickByerwayCircularForStore(): exact name,
-# then substring either way ("C-Town" ↔ "C-Town Supermarket Flatlands").
+# fetch_all names each circular exactly as its store is saved. Only that name
+# counts: "Key Food (1804 Ralph Ave)" must never get plain "Key Food"'s ad.
 def _pick(circulars: list, store_name: str):
     target = (store_name or "").lower().strip()
-    if not target:
-        return None
-    for c in circulars:
-        if (c.store_name or "").lower().strip() == target:
-            return c
-    for c in circulars:
-        n = (c.store_name or "").lower().strip()
-        if n and (n in target or target in n):
-            return c
-    return None
+    return next((c for c in circulars if target and (c.store_name or "").lower().strip() == target), None)
 
 
 # Same filter/shape as the app's byerwayItemsToDeals() + syncCircularDealsToSheets().
@@ -178,7 +174,7 @@ async def _post(client: httpx.AsyncClient, url: str, body: dict) -> None:
     r.raise_for_status()
 
 
-async def _run(fetch_all, zip_override: Optional[str]) -> None:
+async def _run(fetch_all, zip_override: Optional[str], only: Optional[set] = None) -> None:
     t0 = time.time()
     try:
         cfg = load_config()
@@ -200,8 +196,18 @@ async def _run(fetch_all, zip_override: Optional[str]) -> None:
             # Only the saved stores are read, each at its saved address: the
             # map search is for finding or adding a store, not for this.
             known = await _known_workspaces(client, sheets_url)
-            saved = saved_stores(rows, ws, known)
+            saved = [st for st in saved_stores(rows, ws, known) if only is None or st["store_name"].lower() in only]
+            asked = {st["store_name"].lower(): st["address"] for st in saved}
             circulars = await fetch_all(saved, zip_code)
+
+            # That took minutes. Somebody may have switched or removed a store
+            # meanwhile: work from the sheet as it is now, or the old branch
+            # would be written back over the new one.
+            r = await client.get(sheets_url, params={"action": "read", "sheet": "StoreCircular"})
+            r.raise_for_status()
+            latest = r.json()
+            if isinstance(latest, list) and latest:
+                rows, headers = latest, [str(h) for h in latest[0]]
 
             updated = []
             for raw in rows[1:]:
@@ -210,6 +216,8 @@ async def _run(fetch_all, zip_override: Optional[str]) -> None:
                 row_ws = str(row.get("workspace_id") or "")
                 if not name or not ours(row_ws, ws, known):
                     continue
+                if asked.get(name.lower()) != str(row.get("address") or "").strip():
+                    continue        # not read in this run, or another branch by now
                 found = _pick(circulars, name)
                 if not found or not found.items:
                     continue
@@ -231,6 +239,7 @@ async def _run(fetch_all, zip_override: Optional[str]) -> None:
             # Stores whose deals have all ended and that weren't refreshed just
             # now: clear them (an empty replace), so every phone's next sync
             # stops downloading expired ads.
+            # (Not on a run for one new store: that one changes nothing else.)
             r = await client.get(sheets_url, params={"action": "read", "sheet": "CircularDeals"})
             r.raise_for_status()
             now = datetime.now(TZ)
@@ -238,8 +247,10 @@ async def _run(fetch_all, zip_override: Optional[str]) -> None:
             fetched = {str(dict(zip(headers, raw)).get("store_name") or "").strip().lower():
                        dict(zip(headers, raw)).get("last_fetched") for raw in rows[1:]}
             cleared = []
-            for name in expired_stores(r.json(), ws, now.date().isoformat(), fresh, fetched,
-                                       (now - timedelta(days=STALE_DAYS)).date().isoformat()):
+            ended = [] if only is not None else expired_stores(
+                r.json(), ws, now.date().isoformat(), fresh, fetched,
+                (now - timedelta(days=STALE_DAYS)).date().isoformat())
+            for name in ended:
                 await _post(client, sheets_url, {"action": "replace_store_deals", "store_name": name,
                                                  "workspace_id": ws, "deals": []})
                 cleared.append(name)
@@ -330,9 +341,43 @@ def _done() -> list:
         return []
 
 
+def new_stores(rows, workspace_id: str, known: Optional[set], tried: dict, today: str) -> set:
+    """Names (lower-case) of this pantry's stores that were added, or moved to
+    another address, and never read since: last_fetched is blank. One whose ad
+    can't be read is tried once a day (`tried`: (name, address) -> day)."""
+    if not isinstance(rows, list) or not rows:
+        return set()
+    headers = [str(h) for h in rows[0]]
+    blank = {str(d.get("store_name") or "").strip().lower() for d in (dict(zip(headers, raw)) for raw in rows[1:])
+             if not str(d.get("last_fetched") or "").strip()}
+    return {st["store_name"].lower() for st in saved_stores(rows, workspace_id, known)
+            if st["store_name"].lower() in blank and tried.get((st["store_name"].lower(), st["address"])) != today}
+
+
+_tried: dict = {}
+
+
+async def _read_new_stores(fetch_all, cfg: dict) -> None:
+    ws, today = cfg.get("workspace_id") or "", datetime.now(TZ).date().isoformat()
+    async with httpx.AsyncClient(timeout=120, follow_redirects=True) as client:
+        r = await client.get(cfg["sheets_url"], params={"action": "read", "sheet": "StoreCircular"})
+        r.raise_for_status()
+        rows = r.json()
+        if not new_stores(rows, ws, None, _tried, today):
+            return
+        names = new_stores(rows, ws, await _known_workspaces(client, cfg["sheets_url"]), _tried, today)
+    if names and not _state["running"] and start(fetch_all, only=names):
+        for st in saved_stores(rows, ws):
+            if st["store_name"].lower() in names:
+                _tried[(st["store_name"].lower(), st["address"])] = today
+        log.info("rescan: reading %d newly picked store(s)", len(names))
+
+
 async def schedule_loop(fetch_all: Callable[[list, str], Awaitable[list]], every_s: int = 300) -> None:
     """Started with the server: every few minutes, start any rescan that's due."""
+    turn = 0
     while True:
+        turn += 1
         try:
             cfg = load_config()
             slots = cfg.get("schedule", SCHEDULE_DEFAULT)
@@ -347,6 +392,8 @@ async def schedule_loop(fetch_all: Callable[[list, str], Awaitable[list]], every
                         log.info("rescan: scheduled run for %s started", slot)
                     else:
                         _state.pop("scheduled_slot", None)
+                elif turn % 2 == 0 and not _state["running"]:
+                    await _read_new_stores(fetch_all, cfg)
         except Exception as e:  # never let a bad config stop the loop
             log.warning("rescan schedule: %s", e)
         await asyncio.sleep(every_s)
